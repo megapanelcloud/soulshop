@@ -6,14 +6,14 @@ written in Rust. The files use the layout and field names of the Paper plugin
 [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) by Gypopo; the code is an
 independent implementation.
 
-**Version 0.1.1**, built against Soulshale `0.1.0-beta.37` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.1.2**, built against Soulshale `0.1.0-beta.37` for Minecraft `26.4.1` (plugin API `1.0`).
 
 ![The main menu with eleven sections](docs/images/shop.png)
 
 *The main menu (`/shop`) with the default files.*
 
 > [!TIP]
-> **Need a server for this plugin?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, console, backups and plugins in one panel.
+> **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/), with console and backups in one panel.
 
 | Section | Buy screen | Sell screen |
 |---|---|---|
@@ -164,3 +164,5 @@ Gypopo.
 
 ---
 Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

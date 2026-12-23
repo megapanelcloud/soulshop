@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulShop"
+description = "GUI shop: buy and sell screens, /sellall, stock, limits and dynamic prices from YAML files. Reads the EconomyShopGUI file layout."
+image = "docs/images/icon.png"
+category = "economy"
