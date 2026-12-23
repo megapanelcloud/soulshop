@@ -4,13 +4,13 @@
 use std::sync::{Arc, Weak};
 
 use soulshale_plugin::services::{ServicePriority, register_placeholders};
-use soulshale_plugin::{Key, Player, Result, Uuid};
+use soulshale_plugin::{Player, Result, Uuid};
 
 use crate::catalog::{Catalog, Item, Section};
 use crate::core::{Core, now};
-use crate::market::Side;
-use crate::price::{Rates, number};
-use crate::shopfile::time_left;
+use crate::logic::duration::time_left;
+use crate::logic::market::Side;
+use crate::logic::price::{Rates, number};
 
 pub fn register(core: &Arc<Core>, economyshopgui: bool) -> Result<()> {
     let names = ["soulshop", "esgui"];
@@ -96,8 +96,8 @@ fn find<'c>(catalog: &'c Catalog, name: &str) -> Option<(u32, &'c Item)> {
     if let Some((section, path)) = name.split_once('.') {
         return catalog.item_at(catalog.section(section)?.1, path);
     }
-    let key = Key::of(name).ok()?;
+    let (_, id) = catalog.names.find(name)?;
     (0..)
         .zip(&*catalog.items)
-        .find(|(_, i)| i.key == key && i.is_traded() && i.product().is_none())
+        .find(|(_, i)| i.id == id && i.is_traded() && i.product().is_none())
 }

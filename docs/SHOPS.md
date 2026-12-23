@@ -37,7 +37,7 @@ fill-item:
 | `fill-item` | Goes into every free slot of the pages | none |
 
 Money that is not whole is rounded for `levels` and `item:`: up when a player pays, down when a
-player is paid.
+player is paid. A section whose `economy` is unknown is left out and named in the log.
 
 ## Pages
 
@@ -52,6 +52,8 @@ pages:
         buy: 2
         sell: 0.3
 ```
+
+An item with several slots is one offer: its stock and limits are shared between them.
 
 Items without a `slot` fill the page in the order of the file. The last row holds the buttons, so a
 page of 6 rows has room for 45 items; an item with a `slot` may also sit in the last row and then

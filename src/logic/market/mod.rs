@@ -1,8 +1,7 @@
 //! What the shop remembers between trades: stock, limits per player and demand. Nothing here
 //! ticks: a restock or a recovering price is worked out from the clock when somebody looks.
 
-use std::collections::HashMap;
-use std::fmt::Write as _;
+use std::collections::{HashMap, HashSet};
 
 /// Which way a trade goes, seen from the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,6 +100,8 @@ struct Entry {
     demand: f64,
     demand_at: u64,
 }
+
+mod file;
 
 /// The ledger. Items are numbered as the catalog numbers those with [`Rules`].
 #[derive(Debug, Default)]
@@ -296,7 +297,8 @@ impl Market {
     }
 
     /// Renumbers the ledger for a new catalog, whose items with rules have these keys. What
-    /// belongs to items that are gone is dropped.
+    /// belongs to items that are not in it is kept behind them: a broken file or a section
+    /// that is switched off for a while must not give stock and limits back.
     pub fn renumber(&mut self, keys: impl Iterator<Item = String>, generation: u64) {
         self.generation = generation;
         let mut old: HashMap<Box<str>, (u32, Entry)> = std::mem::take(&mut self.entries)
@@ -318,115 +320,38 @@ impl Market {
             };
             self.entries.push(entry);
         }
+        let counted: HashSet<u32> = self.players.keys().map(|&(_, i)| i).collect();
+        let mut rest: Vec<(u32, Entry)> = old
+            .into_values()
+            .filter(|(i, e)| !e.count.is_empty() || e.demand != 0.0 || counted.contains(i))
+            .collect();
+        rest.sort_by_key(|&(i, _)| i);
+        for (i, entry) in rest {
+            if let Ok(new) = u32::try_from(self.entries.len()) {
+                moved.insert(i, new);
+                self.entries.push(entry);
+            }
+        }
         self.players = std::mem::take(&mut self.players)
             .into_iter()
             .filter_map(|((player, i), count)| Some(((player, *moved.get(&i)?), count)))
             .collect();
     }
 
-    /// The file's text when something changed since the last call. Counts that restocked
-    /// meanwhile are forgotten here, so neither memory nor file grow with players long gone.
-    pub fn save(&mut self, restock: impl Fn(u32) -> u32, now: u64) -> Option<String> {
-        if !std::mem::take(&mut self.dirty) {
-            return None;
-        }
-        self.players
-            .retain(|(_, i), c| !c.is_empty() && !c.over(restock(*i), now));
-        self.players.shrink_to_fit();
-        let mut out =
-            String::from("# SoulShop: stock, limits and demand. Written by the plugin.\n");
-        for e in &self.entries {
-            if !e.count.is_empty() || e.demand != 0.0 {
-                let Count {
-                    bought,
-                    sold,
-                    since,
-                } = e.count;
-                let _ = writeln!(
-                    out,
-                    "item\t{}\t{bought}\t{sold}\t{since}\t{}\t{}",
-                    e.key, e.demand, e.demand_at
-                );
-            }
-        }
-        for ((player, i), c) in &self.players {
-            if let Some(e) = self.entries.get(*i as usize) {
-                let Count {
-                    bought,
-                    sold,
-                    since,
-                } = c;
-                let _ = writeln!(
-                    out,
-                    "player\t{}\t{player:032x}\t{bought}\t{sold}\t{since}",
-                    e.key
-                );
-            }
-        }
-        Some(out)
-    }
-
-    /// Marks the ledger as unsaved, after writing the file failed.
-    pub fn touch(&mut self) {
+    /// Forgets the counts and the demand of an item that was deleted.
+    pub fn forget(&mut self, key: &str) {
+        let Some((i, entry)) = (0u32..)
+            .zip(&mut self.entries)
+            .find(|(_, e)| &*e.key == key)
+        else {
+            return;
+        };
+        *entry = Entry {
+            key: std::mem::take(&mut entry.key),
+            ..Entry::default()
+        };
+        self.players.retain(|&(_, item), _| item != i);
         self.dirty = true;
-    }
-
-    /// Reads what [`Market::save`] wrote into a ledger with its items numbered; how many lines
-    /// did not read.
-    pub fn load(&mut self, text: &str) -> usize {
-        let index: HashMap<Box<str>, u32> = self
-            .entries
-            .iter()
-            .zip(0..)
-            .map(|(e, i)| (e.key.clone(), i))
-            .collect();
-        let mut bad = 0;
-        for line in text
-            .lines()
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        {
-            if self.load_line(&index, line).is_none() {
-                bad += 1;
-            }
-        }
-        bad
-    }
-
-    fn load_line(&mut self, index: &HashMap<Box<str>, u32>, line: &str) -> Option<()> {
-        let fields: Vec<&str> = line.split('\t').collect();
-        match *fields.as_slice() {
-            ["item", key, bought, sold, since, demand, demand_at] => {
-                let count = Count {
-                    bought: bought.parse().ok()?,
-                    sold: sold.parse().ok()?,
-                    since: since.parse().ok()?,
-                };
-                let demand: f64 = demand.parse().ok().filter(|d: &f64| d.is_finite())?;
-                let demand_at = demand_at.parse().ok()?;
-                // An item that is gone from the shop is no error.
-                if let Some(entry) = index
-                    .get(key)
-                    .and_then(|&i| self.entries.get_mut(i as usize))
-                {
-                    entry.count = count;
-                    entry.demand = demand;
-                    entry.demand_at = demand_at;
-                }
-            }
-            ["player", key, player, bought, sold, since] => {
-                let player = u128::from_str_radix(player, 16).ok()?;
-                let count = Count {
-                    bought: bought.parse().ok()?,
-                    sold: sold.parse().ok()?,
-                    since: since.parse().ok()?,
-                };
-                if let Some(&i) = index.get(key) {
-                    self.players.insert((player, i), count);
-                }
-            }
-            _ => return None,
-        }
-        Some(())
     }
 }
 
@@ -576,5 +501,26 @@ mod tests {
         let text = m.save(|_| 10, 12).unwrap();
         assert_eq!(text.matches("player\t").count(), 1);
         assert_eq!(m.players.len(), 1);
+    }
+
+    #[test]
+    fn counts_outlive_a_reload_without_their_item() {
+        let rules = Rules {
+            stock: Some(10),
+            buy_limit: Some(10),
+            ..Rules::default()
+        };
+        let mut m = market(2);
+        let _ = m.take(1, 7, &rules, Side::Buy, 10, 0).unwrap();
+        // The section is broken for one reload, and the server restarts meanwhile.
+        m.renumber(["Blocks.0".to_owned()].into_iter(), 1);
+        let text = m.save(|_| 0, 1).unwrap();
+        let mut again = Market::default();
+        assert_eq!(again.load(&text), 0);
+        again.renumber(["Blocks.0", "Blocks.1"].iter().map(|s| (*s).to_owned()), 2);
+        assert_eq!(again.left(1, 7, &rules, Side::Buy, 2), Some(0));
+        assert_eq!(again.stock(1, &rules, Side::Buy, 2), Some(0));
+        again.forget("Blocks.1");
+        assert_eq!(again.left(1, 7, &rules, Side::Buy, 2), Some(10));
     }
 }

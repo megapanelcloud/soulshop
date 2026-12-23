@@ -2,10 +2,27 @@
 
 A GUI shop for [Soulshale](https://soulshale.org) servers: buy and sell screens, `/sellall`, a
 sell screen, stock, limits, dynamic prices, discounts and an in-game editor. It is a native plugin
-written in Rust. The files use the layout and field names of the Paper plugin EconomyShopGUI; the code
-is an independent implementation.
+written in Rust. The files use the layout and field names of the Paper plugin
+[EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) by Gypopo; the code is an
+independent implementation.
 
-**Version 0.1.0**, built against Soulshale `0.1.0-beta.37` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.1.1**, built against Soulshale `0.1.0-beta.37` for Minecraft `26.4.1` (plugin API `1.0`).
+
+![The main menu with eleven sections](docs/images/shop.png)
+
+*The main menu (`/shop`) with the default files.*
+
+> [!TIP]
+> **Need a server for this plugin?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, console, backups and plugins in one panel.
+
+| Section | Buy screen | Sell screen |
+|---|---|---|
+| ![The section Ores and minerals](docs/images/section.png) | ![The screen to choose how many to buy](docs/images/amount.png) | ![The sell screen with five stacks in it](docs/images/sell.png) |
+| A section page, with back and close buttons. | Choosing the amount of a purchase. | `/sellgui`: what is in it is sold when it closes. |
+
+The pictures are cropped screenshots of a Soulshale `0.1.0-beta.37` server with the default files,
+taken with [minecraft-web-client](https://github.com/zardoy/minecraft-web-client), a browser client
+that draws the menus itself. The official client looks a little different.
 
 | Page | What is in it |
 |---|---|
@@ -16,7 +33,7 @@ is an independent implementation.
 
 ## Installation
 
-1. Put `soulshop-<version>.soul` into the server's `plugins/` folder.
+1. Put `soulshop-<version>.soul` (from the releases of this repository; Linux x86_64) into the server's `plugins/` folder.
 2. Install an economy plugin if the shop should trade in money. Without one, set `currency` in
    `config.toml` to `"levels"` or `"item:minecraft:emerald"`.
 3. Start the server. `plugins/soulshop/` then has `config.toml`, `sections/` and `shops/` with
@@ -24,8 +41,8 @@ is an independent implementation.
 4. Players open the shop with `/shop`.
 
 Optional: a permission plugin such as `soulshale-perms`, and
-[soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) for placeholders in
-the shop's own texts and for showing the shop's prices elsewhere.
+[soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders), see
+[Placeholders](#placeholders).
 
 ## Commands and permissions
 
@@ -78,7 +95,12 @@ Section permissions also count for `/sellall`, `/sellgui` and the search.
 
 ## Placeholders
 
-They work wherever Soulshale placeholders do. `<item>` is `<section>.<place>`, for example
+The shop's own texts may use placeholders of other plugins, and it offers its own to them. With
+[soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders), for example,
+`/papi parse me %soulshop_buyprice_diamond%` answers `150.00 coins` (the text depends on your
+economy plugin). The plugin also runs without it.
+
+`<item>` is `<section>.<place>`, for example
 `Blocks.page1.items.7` or `Blocks.7`, or an item id such as `diamond` for its first offer.
 
 | Placeholder | Value |
@@ -107,6 +129,20 @@ Not included: rotating shops, shop stands, Bedrock forms, Discord messages, seas
 transaction rankings, experience points as a currency (levels work) and selling what is inside
 shulker boxes.
 
+## Money and safety
+
+- **A broken `config.toml` is not applied.** If it cannot be read, or names a currency that does not
+  exist, `/sreload` refuses and the shop keeps running as before. At the start of the server the shop
+  stays empty until the file is fixed. A section with an unknown `economy` is left out.
+- **Item currencies pay into the inventory,** and at most 100 stacks more are dropped at the player's
+  feet. A sale that would pay more than that is refused as a whole.
+- **Levels and items are whole units.** A sale worth less than one unit is refused.
+- **Death with `/sellgui` open** sells nothing: the items drop where the player died.
+- **`market.tsv`** (stock and limits) is never silently thrown away: when lines cannot be read, a
+  copy is kept as `market.tsv.bad`.
+- **Loops between offers** are named in the log: one offer that sells for more than another offer of
+  the same item costs. `never-sell-above-buy` only looks at each offer alone.
+
 ## Good to know
 
 - **Only plain items are sold.** Named or enchanted items are kept unless the shop has exactly that
@@ -114,9 +150,17 @@ shulker boxes.
 - **Default prices** were checked against all crafting, smelting, stonecutting and smithing recipes
   of 26.4.1: nothing sells for more than its ingredients cost. Villager trades and your own changes
   are not part of that check.
+- **The same item in sections with different currencies:** `/sellall` and `/sellgui` pick the offer
+  with the highest number and do not convert between currencies.
+- **`search` and `others`** cannot be section names: they are used by `/shop` and its permissions.
 - **Dynamic prices** reward buying low and selling high. Leave enough room between `buy` and `sell`.
 - **Creative and spectator players** cannot trade (`blocked-gamemodes`).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). SoulShop is not affiliated with EconomyShopGUI.
+MIT, see [LICENSE](LICENSE). The package also holds the licence texts of the libraries it contains
+([THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)). SoulShop is not affiliated with EconomyShopGUI or
+Gypopo.
+
+---
+Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)

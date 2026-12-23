@@ -1,6 +1,6 @@
 [package]
 name = "soulshop"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -20,9 +20,12 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 # Crash points: a server must keep running (tests are exempt, see clippy.toml).
-unwrap_used = "deny"
-expect_used = "deny"
-panic = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+too_many_lines = "warn"
 indexing_slicing = "deny"
 
 [profile.release]

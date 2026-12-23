@@ -27,29 +27,38 @@ price can still change them. An event is therefore not proof that the trade took
 ## Building
 
 ```sh
-cargo test
+cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-./package.sh
+cargo test
+scripts/package.sh
 ```
 
-`package.sh` builds the plugin for this machine and writes `dist/soulshop-<version>.soul`. A package
-can hold libraries for several platforms, each in `native/<target triple>/`. To try a build without
-packaging it, put `plugin.toml` and the library into `plugins/soulshop/`.
+`scripts/package.sh` builds the plugin for this machine and writes `dist/soulshop-<version>.soul` and
+`dist/SHA256SUMS`. A package can hold libraries for several platforms, each in
+`native/<target triple>/`. To try a build without packaging it, put `plugin.toml` and the library
+into `plugins/soulshop/`. When the dependencies change, write `THIRD_PARTY_LICENSES` again:
+
+```sh
+python3 scripts/third-party-licenses.py
+```
 
 ## Source
 
-| File | What it does |
+| Where | What it does |
 |---|---|
 | `lib.rs` | Loads, enables and disables the plugin |
-| `config.rs`, `shopfile.rs`, `files.rs` | Read the files |
-| `catalog.rs` | The finished shop: items, pages, sections. Replaced as a whole on a reload |
-| `ui.rs` | Screens and clicks |
-| `trade.rs` | Buying, selling, the sell screen |
-| `currency.rs`, `price.rs`, `market.rs` | Money, prices, stock and limits |
-| `inventory.rs` | Reads and writes slots |
-| `commands.rs`, `edit.rs` | Commands, and file edits that keep comments |
+| `logic/` | Prices, amounts, stock and limits, file edits, texts and slots, without SDK calls |
+| `config/`, `shopfile/` | Read `config.toml` and the shop files |
+| `catalog/` | The finished shop: items, pages, sections. Replaced as a whole on a reload |
+| `commands/` | One file per command |
+| `menus/`, `events/` | Screens, and what the player does in them |
+| `trade/` | Buying, selling, the sell screen |
+| `currency.rs`, `inventory.rs` | Money, and reading and writing slots |
+| `storage/` | All reading and writing of files |
 | `placeholders.rs`, `text.rs` | Placeholders and text templates |
 | `core.rs` | Shared state, saving and reloading |
+
+The rules for changes are in [AGENTS.md](../AGENTS.md).
 
 ## Rules that keep it cheap
 
@@ -58,7 +67,8 @@ packaging it, put `plugin.toml` and the library into `plugins/soulshop/`.
 - Texts are compiled when the files are read. Drawing fills in the values.
 - A trade redraws the item, if it can change, and the balance; not the page.
 - Files are written in the background, at most twice a minute.
-- No lock is held while the server is called.
+- No lock is held while the server is called, except the gate that keeps trades and reloads apart
+  and the one around writing files. No world callback waits for them.
 
 ## Rules that keep items safe
 
@@ -69,5 +79,6 @@ packaging it, put `plugin.toml` and the library into `plugins/soulshop/`.
   writes of that event too.
 - What does not fit into the inventory of a leaving player is dropped by a task of the world, not of
   the player.
+- Money and items are taken and checked before anything is handed out.
 - `disable` gives back what is in open sell screens. The server stops plugins before players leave,
   and the economy plugin may be gone by then.

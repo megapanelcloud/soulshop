@@ -1,27 +1,26 @@
-//! SoulShop: a GUI shop for Soulshale, laid out as EconomyShopGUI's files.
+//! SoulShop: a GUI shop for Soulshale, laid out as EconomyShopGUI's files. This file only
+//! starts the plugin and registers it.
 
 mod catalog;
 mod commands;
 mod config;
 mod core;
 mod currency;
-mod edit;
-mod files;
+mod events;
 mod inventory;
-mod market;
+mod logic;
+mod menus;
 mod placeholders;
-mod price;
 mod shopfile;
+mod storage;
 mod text;
 mod trade;
-mod ui;
 
 use std::sync::Arc;
 
-use soulshale_plugin::abi::inventories::SlotContent;
 use soulshale_plugin::{
-    Concurrent, ConcurrentPlugin, Container, Ctx, Error, ItemStack, Load, Owner, Result, World,
-    data_dir, event, scheduler,
+    Concurrent, ConcurrentPlugin, Ctx, Error, Load, Owner, Result, World, data_dir, event,
+    scheduler,
 };
 
 use crate::core::Core;
@@ -35,22 +34,22 @@ impl ConcurrentPlugin for SoulShop {
         load.config(config::DEFAULT)?;
         let event = load.event_kind("soulshop:transaction")?;
         let dir = data_dir()?;
-        files::write_defaults(&dir)
+        storage::write_defaults(&dir)
             .map_err(|e| Error::msg(format!("the default shops cannot be written: {e}")))?;
         commands::register(load)?;
         let handlers = vec![
             load.on::<event::InventoryClick>()
-                .handle(|this, ctx, e| ui::on_click(&this.core, ctx, e))?,
+                .handle(|this, ctx, e| events::on_click(&this.core, ctx, e))?,
             load.on::<event::InventoryDrag>().handle(|this, _, e| {
-                ui::on_drag(&this.core, e);
+                events::on_drag(&this.core, e);
                 Ok(())
             })?,
             // Nested: a menu this plugin replaces or closes ends its session as any other.
             load.on::<event::InventoryClose>()
                 .nested()
-                .handle(|this, ctx, e| ui::on_close(&this.core, ctx, e))?,
+                .handle(|this, ctx, e| events::on_close(&this.core, ctx, e))?,
         ];
-        let text = files::read_text(&dir.join("config.toml")).unwrap_or_default();
+        let text = storage::read_text(&dir.join("config.toml")).unwrap_or_default();
         let core = Arc::new(Core::new(dir, event));
         core.set_handlers(handlers);
         placeholders::register(&core, config::economyshopgui_placeholders(&text))?;
@@ -61,14 +60,20 @@ impl ConcurrentPlugin for SoulShop {
     fn enable(&self, _ctx: &Ctx<'_>) -> Result<()> {
         // Nobody shops yet.
         self.core.update_gate();
-        for problem in self.core.start()? {
-            soulshale_plugin::warn!("{problem}");
+        match self.core.start() {
+            Ok(problems) => {
+                for problem in problems {
+                    soulshale_plugin::warn!("{problem}");
+                }
+            }
+            // The plugin stays enabled, so that `/sreload` can open the shop once it is fixed.
+            Err(e) => soulshale_plugin::error!("the shop stays empty until /sreload: {e}"),
         }
         // Slots can be read where a world ticks.
         let core = Arc::clone(&self.core);
         let world = World::find("minecraft:overworld")?;
         scheduler::run_on(Owner::World(world.0), 0, move |ctx| {
-            let checked = check_numbers(ctx, &core.catalog());
+            let checked = catalog::check_numbers(ctx, &core.catalog());
             if let Err(e) = &checked {
                 core.shut(e.to_string());
             }
@@ -90,31 +95,10 @@ impl ConcurrentPlugin for SoulShop {
     }
 
     fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
-        ui::close_all(&self.core, ctx);
+        menus::close_all(&self.core, ctx);
         self.core.save();
         Ok(())
     }
-}
-
-/// Makes sure that slots number items as the item registry lists them, which selling relies on:
-/// with other numbers the shop would buy the wrong items.
-fn check_numbers(ctx: &Ctx<'_>, catalog: &catalog::Catalog) -> Result<()> {
-    let container = Container::new(1)?;
-    let holder = inventory::container_holder(container.handle());
-    let last = catalog.items.len().saturating_sub(1);
-    for item in catalog.items.iter().step_by((last / 8).max(1)) {
-        container.set(0, &ItemStack::new(item.key, 1)?)?;
-        let read = inventory::Contents::read(ctx, &holder, 1)?;
-        let number = read.slots.first().map(|s: &SlotContent| s.item);
-        if number != Some(item.id) {
-            return Err(Error::msg(format!(
-                "this server numbers {} as {number:?}, not {}: the shop stays closed",
-                item.key.name()?,
-                item.id
-            )));
-        }
-    }
-    Ok(())
 }
 
 soulshale_plugin::export_plugin!(concurrent SoulShop);

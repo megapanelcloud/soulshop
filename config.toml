@@ -2,6 +2,9 @@
 # Texts take MiniMessage ("<gold>Hi") and "&" codes ("&6Hi"), and placeholders of other plugins
 # such as "%player_name%". An empty text is not shown or sent.
 
+# The layout of this file; do not change it.
+config-version = 1
+
 # What shops trade in unless a section names its own "economy":
 #   "economy"           the default currency of the economy plugin
 #   "economy:<name>"    another currency of the economy plugin
@@ -14,7 +17,9 @@ blocked-gamemodes = ["creative", "spectator"]
 # Worlds without a shop, for example ["minecraft:the_end"].
 disabled-worlds = []
 
-# A sell multiplier or a discount never makes selling pay more than buying costs.
+# A sell multiplier or a discount never makes selling pay more than buying costs. This holds for
+# each offer on its own: it cannot see that an item is worked into another one, or sold a
+# second time in another section. Keep multipliers small and discounts low.
 never-sell-above-buy = true
 # Takes damaged tools and armour, for the part of the price that matches what is left of them.
 sell-damaged = true
@@ -162,5 +167,7 @@ wrong-world = "<red>There is no shop in this world."
 no-economy = "<red>No economy plugin is installed, so this shop cannot trade."
 refused = "<red>The payment was refused: <white>%reason%"
 failed = "<red>That did not work, nothing was traded."
+too-little = "<red>That is worth less than one unit, nothing was sold. Sell more at once."
+too-much = "<red>That pays more than you can carry. Sell less at once."
 cancelled = "<red>This trade was not allowed."
 reloaded = "<yellow>The shop was changed, please open it again."

@@ -1,12 +1,16 @@
-//! The plugin's folder: the shop files, the ledger and the log.
+//! The plugin's folder: the shop files, the ledger and the log. The only module that loads
+//! and saves.
+
+pub mod shops;
 
 use std::io::{self, Write as _};
 use std::path::Path;
 
 use crate::config::Problems;
+use crate::logic::amounts::is_name;
 
 /// The shops written on the first start: name, section file, shop file.
-const DEFAULTS: &[(&str, &str, &str)] = &include!("../defaults/list.rs");
+const DEFAULTS: &[(&str, &str, &str)] = &include!("../../defaults/list.rs");
 
 /// The largest file that is read; shops are a few kilobytes.
 const MAX_FILE: u64 = 4 * 1024 * 1024;
@@ -17,14 +21,6 @@ pub struct Sources {
     pub config: String,
     /// Name, section file and shop file, by name.
     pub shops: Vec<(String, String, Option<String>)>,
-}
-
-/// Whether a section can have this name: it is part of a file name and of permission nodes.
-pub fn is_name(name: &str) -> bool {
-    (1..=48).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// Writes the default shops unless there is a `sections` folder already.
@@ -68,7 +64,8 @@ pub fn read(dir: &Path, problems: &mut Problems) -> io::Result<Sources> {
             names.push(name.to_owned());
         } else {
             problems.push(format!(
-                "sections/{name}.yml: a section's name has letters, digits, _ and - only"
+                "sections/{name}.yml: a section's name has letters, digits, _ and - only, \
+                 and is not search or others"
             ));
         }
     }
@@ -120,46 +117,34 @@ pub fn append(path: &Path, text: &str) -> io::Result<()> {
         .write_all(text.as_bytes())
 }
 
-/// Seconds since 1970 as `2026-12-23 14:05:09` (UTC).
-pub fn date(seconds: u64) -> String {
-    let (days, rest) = (seconds / 86_400, seconds % 86_400);
-    // Days to a date, counted in 400-year cycles from March 1st of year 0.
-    let z = days + 719_468;
-    let era = z / 146_097;
-    let doe = z % 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + u64::from(month <= 2);
-    format!(
-        "{year}-{month:02}-{day:02} {:02}:{:02}:{:02}",
-        rest / 3600,
-        rest / 60 % 60,
-        rest % 60
-    )
+/// The file of stock, limits and demand.
+pub const LEDGER: &str = "market.tsv";
+
+/// The ledger's text. One that cannot be read is set aside, so that the next save does not
+/// destroy it. It has no size limit: the plugin wrote it.
+pub fn read_ledger(dir: &Path) -> Option<String> {
+    match std::fs::read_to_string(dir.join(LEDGER)) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => {
+            set_ledger_aside(dir);
+            soulshale_plugin::error!("{LEDGER} cannot be read, stock and limits start again: {e}");
+            None
+        }
+    }
+}
+
+/// Keeps a copy of a ledger that did not read as it should.
+pub fn set_ledger_aside(dir: &Path) {
+    let copy = dir.join(format!("{LEDGER}.bad"));
+    if let Err(e) = std::fs::copy(dir.join(LEDGER), &copy) {
+        soulshale_plugin::error!("{LEDGER} cannot be copied to {}: {e}", copy.display());
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn dates_are_right() {
-        assert_eq!(date(0), "1970-01-01 00:00:00");
-        assert_eq!(date(951_827_696), "2000-02-29 12:34:56");
-        assert_eq!(date(1_798_034_709), "2026-12-23 14:05:09");
-        assert_eq!(date(1_798_761_599), "2026-12-31 23:59:59");
-    }
-
-    #[test]
-    fn names_cannot_leave_the_folder() {
-        assert!(is_name("Blocks_2-a"));
-        for bad in ["", "../x", "a/b", "a.b", "ä", "a b"] {
-            assert!(!is_name(bad), "{bad}");
-        }
-    }
 
     #[test]
     fn the_default_shops_are_read_back() {

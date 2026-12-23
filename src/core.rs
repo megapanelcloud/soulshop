@@ -9,10 +9,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use soulshale_plugin::{Ctx, Error, Owner, Result, Subscription, Uuid, raw, scheduler};
 
 use crate::catalog::{self, Catalog};
-use crate::config::Problems;
-use crate::files;
-use crate::market::{Market, Rules, Side, Ticket};
-use crate::ui::Session;
+use crate::commands;
+use crate::config::{self, Problems};
+use crate::logic::market::{Market, Rules, Side, Ticket};
+use crate::menus::Session;
+use crate::storage;
+
+/// The most of the log that is kept while it cannot be written, in bytes.
+const MAX_UNWRITTEN: usize = 1024 * 1024;
 
 /// Ticks until a change of the ledger or the log is on disk.
 const SAVE_DELAY: u64 = 20 * 30;
@@ -76,22 +80,18 @@ impl Core {
         }
     }
 
-    /// Reads the shops and the ledger; what is wrong with the files.
+    /// Reads the ledger and the shops; what is wrong with the files.
     pub fn start(&self) -> Result<Problems> {
-        let problems = self.reload(|| Ok(()))?;
-        match files::read_text(&self.dir.join("market.tsv")) {
-            Ok(text) => {
-                let bad = lock(&self.market).load(&text);
-                if bad > 0 {
-                    soulshale_plugin::warn!("market.tsv: {bad} lines cannot be read");
-                }
+        if let Some(text) = storage::read_ledger(&self.dir) {
+            let bad = lock(&self.market).load(&text);
+            if bad > 0 {
+                storage::set_ledger_aside(&self.dir);
+                soulshale_plugin::warn!(
+                    "market.tsv: {bad} lines cannot be read; a copy is market.tsv.bad"
+                );
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => soulshale_plugin::error!(
-                "market.tsv cannot be read, stock and limits start again: {e}"
-            ),
         }
-        Ok(problems)
+        self.reload(|| Ok(()))
     }
 
     /// Empties the shop for good.
@@ -118,14 +118,14 @@ impl Core {
     }
 
     pub fn set_session(&self, player: Uuid, session: Session) {
-        lock(&self.sessions).insert(player.to_u128(), session);
+        let old = lock(&self.sessions).insert(player.to_u128(), session);
+        // It may hold the last of an old catalog, whose stacks go back without a lock held.
+        drop(old);
     }
 
     /// Changes the open session, if there is one.
-    pub fn with_session(&self, player: Uuid, f: impl FnOnce(&mut Session)) {
-        if let Some(session) = lock(&self.sessions).get_mut(&player.to_u128()) {
-            f(session);
-        }
+    pub fn with_session<T>(&self, player: Uuid, f: impl FnOnce(&mut Session) -> T) -> Option<T> {
+        lock(&self.sessions).get_mut(&player.to_u128()).map(f)
     }
 
     /// Ends the session of the menu `container`; `None` when another menu is open by now.
@@ -204,6 +204,11 @@ impl Core {
         }
     }
 
+    /// Forgets the counts of `<section>.<path>`.
+    pub fn forget(&self, key: &str) {
+        lock(&self.market).forget(key);
+    }
+
     pub fn put_back(&self, catalog: &Catalog, ticket: Ticket) {
         let mut market = lock(&self.market);
         if market.generation() == catalog.generation {
@@ -251,16 +256,21 @@ impl Core {
         };
         let mut failed = Vec::new();
         if let Some(text) = ledger
-            && let Err(e) = files::write(&self.dir.join("market.tsv"), &text)
+            && let Err(e) = storage::write(&self.dir.join(storage::LEDGER), &text)
         {
             lock(&self.market).touch();
             failed.push(format!("market.tsv: {e}"));
         }
         let log = std::mem::take(&mut *lock(&self.log));
         if !log.is_empty()
-            && let Err(e) = files::append(&self.dir.join("transactions.log"), &log)
+            && let Err(e) = storage::append(&self.dir.join("transactions.log"), &log)
         {
             failed.push(format!("transactions.log: {e}"));
+            // Written with the next save, unless the disk has been failing for long.
+            let mut newer = lock(&self.log);
+            if log.len() + newer.len() <= MAX_UNWRITTEN {
+                newer.insert_str(0, &log);
+            }
         }
         drop(disk);
         for e in failed {
@@ -277,8 +287,12 @@ impl Core {
         }
         edit()?;
         let mut problems = Vec::new();
-        let sources = files::read(&self.dir, &mut problems)
+        let sources = storage::read(&self.dir, &mut problems)
             .map_err(|e| Error::msg(format!("sections/ cannot be read: {e}")))?;
+        // The shop stays as it is rather than trade in another currency than the file means.
+        if let Some(why) = config::unusable(&sources.config) {
+            return Err(Error::msg(why));
+        }
         let mut new = catalog::build(&sources, &mut problems)?;
         new.generation = self.catalog().generation.wrapping_add(1);
         register_nodes(&new);
@@ -296,12 +310,16 @@ impl Core {
 }
 
 /// Tells the server who has the permissions of the sections, groups and items by default.
+/// Only nodes of this plugin: registering one would replace another plugin's default.
 pub fn register_nodes(catalog: &Catalog) {
     use soulshale_plugin::abi::commands::permission_default;
     let (open, special) = catalog.nodes();
     let open = open.iter().map(|n| (n, permission_default::TRUE));
     let special = special.iter().map(|n| (n, permission_default::FALSE));
-    for (node, default) in open.chain(special) {
+    for (node, default) in open
+        .chain(special)
+        .filter(|(n, _)| commands::is_own_node(n))
+    {
         if let Err(e) = raw::commands::register_permission(node, default) {
             soulshale_plugin::warn!("the permission {node} cannot be registered: {e}");
         }

@@ -3,11 +3,15 @@
 use soulshale_plugin::services::{Economy, Refusal};
 use soulshale_plugin::{Ctx, ErrorCode, Key, Result, Uuid};
 
-use crate::config::{Settings, amount_text};
+use crate::config::Settings;
 use crate::inventory::{self, Contents};
-use crate::price;
+use crate::logic::markup::amount_text;
+use crate::logic::{price, slots};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// The most stacks of an item currency a payment drops at a player's feet.
+const MAX_DROPPED: u32 = 100;
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     /// A currency of the economy plugin; the empty name is its default.
     Economy(Box<str>),
@@ -27,7 +31,7 @@ pub enum Paid {
     Refused(&'static str),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Currency {
     pub kind: Kind,
     /// The name of the item, for the format.
@@ -120,7 +124,7 @@ impl Currency {
             Kind::Item(_, id, _) => {
                 let mut contents = Contents::of_player(ctx, player)?;
                 let n = u32::try_from(whole(amount)).unwrap_or(u32::MAX);
-                let (slots, taken) = inventory::take(&contents.plain_counts(id), n);
+                let (slots, taken) = slots::take(&contents.plain_counts(id), n);
                 if taken < n {
                     return Ok(Paid::TooPoor);
                 }
@@ -132,6 +136,17 @@ impl Currency {
                 Ok(Paid::Done)
             }
         }
+    }
+
+    /// Whether an amount can be paid out: items are only dropped up to [`MAX_DROPPED`] stacks.
+    pub fn carries(&self, ctx: &Ctx<'_>, player: Uuid, amount: f64) -> Result<bool> {
+        let Kind::Item(_, id, max) = self.kind else {
+            return Ok(true);
+        };
+        let contents = Contents::of_player(ctx, player)?;
+        let room = slots::room(&contents.plain_counts(id), max);
+        let limit = u64::from(room) + u64::from(max) * u64::from(MAX_DROPPED);
+        Ok(u64::try_from(whole(amount)).unwrap_or(0) <= limit)
     }
 
     /// Pays `amount` out.
@@ -163,13 +178,18 @@ impl Currency {
             Kind::Item(key, id, max) => {
                 let n = u32::try_from(whole(amount)).unwrap_or(u32::MAX);
                 let mut contents = Contents::of_player(ctx, player)?;
-                let placed = inventory::place(&contents.plain_counts(id), n, max);
+                let placed = slots::place(&contents.plain_counts(id), n, max);
+                // Every stack to drop is made before a slot changes.
+                let rest = inventory::stacks(key, placed.left, max)?;
                 let mut changed = 0;
                 for (slot, count) in placed.into {
                     inventory::set_plain(&mut contents.slots, &mut changed, slot, id, count);
                 }
                 contents.write_player(ctx, player, changed)?;
-                inventory::drop_plain(ctx, player, key, placed.left, max)?;
+                // A part is paid: the sold items must not come back now.
+                if let Err(e) = inventory::drop_at(ctx, player, rest) {
+                    soulshale_plugin::error!("{} of a payment cannot be dropped: {e}", placed.left);
+                }
                 Ok(Paid::Done)
             }
         }
