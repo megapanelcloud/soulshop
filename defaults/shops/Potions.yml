@@ -1,0 +1,92 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: potion
+        potion: healing
+        buy: 60
+      2:
+        material: potion
+        potion: strong_healing
+        buy: 90
+      3:
+        material: potion
+        potion: regeneration
+        buy: 120
+      4:
+        material: potion
+        potion: swiftness
+        buy: 60
+      5:
+        material: potion
+        potion: long_swiftness
+        buy: 80
+      6:
+        material: potion
+        potion: strength
+        buy: 70
+      7:
+        material: potion
+        potion: long_strength
+        buy: 90
+      8:
+        material: potion
+        potion: fire_resistance
+        buy: 60
+      9:
+        material: potion
+        potion: long_fire_resistance
+        buy: 80
+      10:
+        material: potion
+        potion: night_vision
+        buy: 60
+      11:
+        material: potion
+        potion: long_night_vision
+        buy: 80
+      12:
+        material: potion
+        potion: water_breathing
+        buy: 60
+      13:
+        material: potion
+        potion: long_water_breathing
+        buy: 80
+      14:
+        material: potion
+        potion: leaping
+        buy: 60
+      15:
+        material: potion
+        potion: slow_falling
+        buy: 80
+      16:
+        material: potion
+        potion: invisibility
+        buy: 80
+      17:
+        material: splash_potion
+        potion: healing
+        buy: 70
+      18:
+        material: splash_potion
+        potion: strong_healing
+        buy: 100
+      19:
+        material: splash_potion
+        potion: harming
+        buy: 70
+      20:
+        material: splash_potion
+        potion: poison
+        buy: 70
+      21:
+        material: splash_potion
+        potion: weakness
+        buy: 60
+      22:
+        material: splash_potion
+        potion: slowness
+        buy: 60

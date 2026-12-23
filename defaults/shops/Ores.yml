@@ -1,0 +1,100 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: coal
+        buy: 6
+        sell: 1
+      2:
+        material: raw_copper
+        buy: 4
+        sell: 0.6
+      3:
+        material: copper_ingot
+        buy: 5
+        sell: 0.6
+      4:
+        material: raw_iron
+        buy: 12
+        sell: 2.5
+      5:
+        material: iron_ingot
+        buy: 14
+        sell: 2.5
+      6:
+        material: raw_gold
+        buy: 20
+        sell: 4
+      7:
+        material: gold_ingot
+        buy: 24
+        sell: 4
+      8:
+        material: redstone
+        buy: 4
+        sell: 0.5
+      9:
+        material: lapis_lazuli
+        buy: 5
+        sell: 0.6
+      10:
+        material: quartz
+        buy: 6
+        sell: 0.8
+      11:
+        material: emerald
+        buy: 60
+        sell: 2
+      12:
+        material: diamond
+        buy: 150
+        sell: 30
+      13:
+        material: ancient_debris
+        buy: 1200
+        sell: 180
+      14:
+        material: netherite_scrap
+        buy: 1250
+        sell: 180
+      15:
+        material: netherite_ingot
+        buy: 5200
+        sell: 740
+      16:
+        material: amethyst_shard
+        buy: 8
+        sell: 1
+      17:
+        material: flint
+        buy: 3
+        sell: 0.2
+      18:
+        material: glowstone_dust
+        buy: 5
+        sell: 0.6
+      19:
+        material: coal_block
+        buy: 56
+        sell: 9
+      20:
+        material: iron_block
+        buy: 128
+        sell: 22.5
+      21:
+        material: gold_block
+        buy: 220
+        sell: 36
+      22:
+        material: redstone_block
+        buy: 38
+        sell: 4.5
+      23:
+        material: lapis_block
+        buy: 46
+        sell: 5.4
+      24:
+        material: diamond_block
+        buy: 1360
+        sell: 270

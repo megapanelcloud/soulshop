@@ -1,0 +1,9 @@
+# The section "Potions" in the main menu. Its items are in shops/Potions.yml.
+enable: true
+slot: 25
+title: '<dark_gray>Potions (%page%/%pages%)'
+item:
+  material: brewing_stand
+  displayname: '<light_purple>Potions'
+  lore:
+    - '<gray>Click to open'

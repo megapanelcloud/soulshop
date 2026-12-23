@@ -1,0 +1,127 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: crafting_table
+        buy: 8
+      2:
+        material: furnace
+        buy: 12
+      3:
+        material: blast_furnace
+        buy: 100
+      4:
+        material: smoker
+        buy: 40
+      5:
+        material: chest
+        buy: 14
+      6:
+        material: barrel
+        buy: 14
+      7:
+        material: ender_chest
+        buy: 350
+      8:
+        material: shulker_box
+        buy: 700
+      9:
+        material: anvil
+        buy: 550
+      10:
+        material: grindstone
+        buy: 24
+      11:
+        material: stonecutter
+        buy: 30
+      12:
+        material: loom
+        buy: 24
+      13:
+        material: cartography_table
+        buy: 20
+      14:
+        material: fletching_table
+        buy: 20
+      15:
+        material: smithing_table
+        buy: 40
+      16:
+        material: brewing_stand
+        buy: 70
+      17:
+        material: cauldron
+        buy: 110
+      18:
+        material: enchanting_table
+        buy: 500
+      19:
+        material: lectern
+        buy: 130
+      20:
+        material: composter
+        buy: 8
+      21:
+        material: beacon
+        buy: 9000
+      22:
+        material: bucket
+        buy: 50
+      23:
+        material: water_bucket
+        buy: 55
+      24:
+        material: lava_bucket
+        buy: 90
+      25:
+        material: shears
+        buy: 32
+      26:
+        material: flint_and_steel
+        buy: 20
+      27:
+        material: fishing_rod
+        buy: 16
+      28:
+        material: lead
+        buy: 40
+      29:
+        material: name_tag
+        buy: 150
+      30:
+        material: saddle
+        buy: 150
+      31:
+        material: compass
+        buy: 80
+      32:
+        material: clock
+        buy: 120
+      33:
+        material: spyglass
+        buy: 40
+      34:
+        material: bundle
+        buy: 40
+      35:
+        material: firework_rocket
+        buy: 12
+      36:
+        material: arrow
+        buy: 5
+        sell: 0.2
+      37:
+        material: spectral_arrow
+        buy: 20
+        sell: 0.5
+      38:
+        material: elytra
+        buy: 25000
+      39:
+        material: totem_of_undying
+        buy: 1500
+        sell: 100
+      40:
+        material: experience_bottle
+        buy: 60

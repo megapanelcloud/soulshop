@@ -1,0 +1,133 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: torch
+        buy: 3
+      2:
+        material: lantern
+        buy: 20
+      3:
+        material: soul_lantern
+        buy: 24
+      4:
+        material: candle
+        buy: 18
+      5:
+        material: glowstone
+        buy: 22
+        sell: 2
+      6:
+        material: shroomlight
+        buy: 20
+        sell: 2
+      7:
+        material: end_rod
+        buy: 24
+      8:
+        material: item_frame
+        buy: 24
+      9:
+        material: glow_item_frame
+        buy: 40
+      10:
+        material: painting
+        buy: 24
+      11:
+        material: armor_stand
+        buy: 24
+      12:
+        material: flower_pot
+        buy: 16
+      13:
+        material: bookshelf
+        buy: 110
+      14:
+        material: chiseled_bookshelf
+        buy: 30
+      15:
+        material: decorated_pot
+        buy: 40
+      16:
+        material: iron_chain
+        buy: 20
+      17:
+        material: iron_bars
+        buy: 8
+      18:
+        material: ladder
+        buy: 6
+      19:
+        material: scaffolding
+        buy: 6
+      20:
+        material: dandelion
+        buy: 3
+        sell: 0.1
+      21:
+        material: poppy
+        buy: 3
+        sell: 0.1
+      22:
+        material: blue_orchid
+        buy: 4
+        sell: 0.1
+      23:
+        material: allium
+        buy: 4
+        sell: 0.1
+      24:
+        material: azure_bluet
+        buy: 3
+        sell: 0.1
+      25:
+        material: cornflower
+        buy: 4
+        sell: 0.1
+      26:
+        material: lily_of_the_valley
+        buy: 4
+        sell: 0.1
+      27:
+        material: sunflower
+        buy: 5
+        sell: 0.2
+      28:
+        material: lilac
+        buy: 5
+        sell: 0.2
+      29:
+        material: rose_bush
+        buy: 5
+        sell: 0.2
+      30:
+        material: peony
+        buy: 5
+        sell: 0.2
+      31:
+        material: moss_block
+        buy: 5
+        sell: 0.2
+      32:
+        material: azalea
+        buy: 10
+        sell: 0.5
+      33:
+        material: flowering_azalea
+        buy: 14
+        sell: 0.5
+      34:
+        material: short_grass
+        buy: 2
+      35:
+        material: fern
+        buy: 2
+      36:
+        material: sea_pickle
+        buy: 6
+        sell: 0.4
+      37:
+        material: cobweb
+        buy: 30
+        sell: 3

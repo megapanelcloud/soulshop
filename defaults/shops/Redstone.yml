@@ -1,0 +1,88 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: redstone_torch
+        buy: 6
+      2:
+        material: repeater
+        buy: 24
+      3:
+        material: comparator
+        buy: 40
+      4:
+        material: lever
+        buy: 4
+      5:
+        material: stone_button
+        buy: 4
+      6:
+        material: stone_pressure_plate
+        buy: 6
+      7:
+        material: tripwire_hook
+        buy: 20
+      8:
+        material: daylight_detector
+        buy: 40
+      9:
+        material: target
+        buy: 60
+      10:
+        material: observer
+        buy: 40
+      11:
+        material: piston
+        buy: 60
+      12:
+        material: sticky_piston
+        buy: 75
+      13:
+        material: slime_block
+        buy: 120
+      14:
+        material: honey_block
+        buy: 60
+      15:
+        material: hopper
+        buy: 110
+      16:
+        material: dropper
+        buy: 24
+      17:
+        material: dispenser
+        buy: 50
+      18:
+        material: crafter
+        buy: 110
+      19:
+        material: redstone_lamp
+        buy: 45
+      20:
+        material: note_block
+        buy: 20
+      21:
+        material: tnt
+        buy: 80
+      22:
+        material: rail
+        buy: 12
+      23:
+        material: powered_rail
+        buy: 40
+      24:
+        material: detector_rail
+        buy: 24
+      25:
+        material: activator_rail
+        buy: 24
+      26:
+        material: minecart
+        buy: 80
+      27:
+        material: chest_minecart
+        buy: 110
+      28:
+        material: hopper_minecart
+        buy: 200

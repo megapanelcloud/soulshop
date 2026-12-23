@@ -1,0 +1,108 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: rotten_flesh
+        buy: 2
+        sell: 0.2
+      2:
+        material: bone
+        buy: 6
+        sell: 0.6
+      3:
+        material: string
+        buy: 5
+        sell: 0.5
+      4:
+        material: gunpowder
+        buy: 10
+        sell: 1
+      5:
+        material: spider_eye
+        buy: 6
+        sell: 0.6
+      6:
+        material: ender_pearl
+        buy: 40
+        sell: 4
+      7:
+        material: slime_ball
+        buy: 12
+        sell: 1
+      8:
+        material: magma_cream
+        buy: 16
+        sell: 1.5
+      9:
+        material: blaze_rod
+        buy: 45
+        sell: 4
+      10:
+        material: blaze_powder
+        buy: 24
+        sell: 1.8
+      11:
+        material: ghast_tear
+        buy: 90
+        sell: 10
+      12:
+        material: phantom_membrane
+        buy: 40
+        sell: 4
+      13:
+        material: prismarine_shard
+        buy: 5
+        sell: 0.2
+      14:
+        material: prismarine_crystals
+        buy: 6
+        sell: 0.3
+      15:
+        material: leather
+        buy: 10
+        sell: 1
+      16:
+        material: feather
+        buy: 3
+        sell: 0.2
+      17:
+        material: rabbit_hide
+        buy: 4
+        sell: 0.2
+      18:
+        material: rabbit_foot
+        buy: 30
+        sell: 3
+      19:
+        material: ink_sac
+        buy: 5
+        sell: 0.4
+      20:
+        material: glow_ink_sac
+        buy: 10
+        sell: 1
+      21:
+        material: turtle_scute
+        buy: 60
+        sell: 6
+      22:
+        material: armadillo_scute
+        buy: 25
+        sell: 2.5
+      23:
+        material: shulker_shell
+        buy: 300
+        sell: 30
+      24:
+        material: wither_skeleton_skull
+        buy: 1200
+        sell: 120
+      25:
+        material: nether_star
+        buy: 8000
+        sell: 800
+      26:
+        material: breeze_rod
+        buy: 60
+        sell: 6

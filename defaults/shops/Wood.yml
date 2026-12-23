@@ -1,0 +1,195 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: oak_log
+        buy: 4
+        sell: 0.5
+      2:
+        material: oak_planks
+        buy: 1.25
+        sell: 0.1
+      3:
+        material: oak_sapling
+        buy: 6
+        sell: 0.2
+      4:
+        material: oak_leaves
+        buy: 1
+        sell: 0.05
+      5:
+        material: spruce_log
+        buy: 4
+        sell: 0.5
+      6:
+        material: spruce_planks
+        buy: 1.25
+        sell: 0.1
+      7:
+        material: spruce_sapling
+        buy: 6
+        sell: 0.2
+      8:
+        material: spruce_leaves
+        buy: 1
+        sell: 0.05
+      9:
+        material: birch_log
+        buy: 4
+        sell: 0.5
+      10:
+        material: birch_planks
+        buy: 1.25
+        sell: 0.1
+      11:
+        material: birch_sapling
+        buy: 6
+        sell: 0.2
+      12:
+        material: birch_leaves
+        buy: 1
+        sell: 0.05
+      13:
+        material: jungle_log
+        buy: 4
+        sell: 0.5
+      14:
+        material: jungle_planks
+        buy: 1.25
+        sell: 0.1
+      15:
+        material: jungle_sapling
+        buy: 6
+        sell: 0.2
+      16:
+        material: jungle_leaves
+        buy: 1
+        sell: 0.05
+      17:
+        material: acacia_log
+        buy: 4
+        sell: 0.5
+      18:
+        material: acacia_planks
+        buy: 1.25
+        sell: 0.1
+      19:
+        material: acacia_sapling
+        buy: 6
+        sell: 0.2
+      20:
+        material: acacia_leaves
+        buy: 1
+        sell: 0.05
+      21:
+        material: dark_oak_log
+        buy: 4
+        sell: 0.5
+      22:
+        material: dark_oak_planks
+        buy: 1.25
+        sell: 0.1
+      23:
+        material: dark_oak_sapling
+        buy: 6
+        sell: 0.2
+      24:
+        material: dark_oak_leaves
+        buy: 1
+        sell: 0.05
+      25:
+        material: mangrove_log
+        buy: 4
+        sell: 0.5
+      26:
+        material: mangrove_planks
+        buy: 1.25
+        sell: 0.1
+      27:
+        material: mangrove_propagule
+        buy: 6
+        sell: 0.2
+      28:
+        material: mangrove_leaves
+        buy: 1
+        sell: 0.05
+      29:
+        material: cherry_log
+        buy: 4
+        sell: 0.5
+      30:
+        material: cherry_planks
+        buy: 1.25
+        sell: 0.1
+      31:
+        material: cherry_sapling
+        buy: 6
+        sell: 0.2
+      32:
+        material: cherry_leaves
+        buy: 1
+        sell: 0.05
+      33:
+        material: pale_oak_log
+        buy: 4
+        sell: 0.5
+      34:
+        material: pale_oak_planks
+        buy: 1.25
+        sell: 0.1
+      35:
+        material: pale_oak_sapling
+        buy: 6
+        sell: 0.2
+      36:
+        material: pale_oak_leaves
+        buy: 1
+        sell: 0.05
+      37:
+        material: poplar_log
+        buy: 4
+        sell: 0.5
+      38:
+        material: poplar_planks
+        buy: 1.25
+        sell: 0.1
+      39:
+        material: poplar_sapling
+        buy: 6
+        sell: 0.2
+      40:
+        material: crimson_stem
+        buy: 5
+        sell: 0.5
+      41:
+        material: crimson_planks
+        buy: 1.5
+        sell: 0.1
+      42:
+        material: warped_stem
+        buy: 5
+        sell: 0.5
+      43:
+        material: warped_planks
+        buy: 1.5
+        sell: 0.1
+      44:
+        material: bamboo_block
+        buy: 5
+        sell: 0.3
+      45:
+        material: bamboo
+        buy: 0.75
+        sell: 0.03
+  page2:
+    gui-rows: 6
+    items:
+      1:
+        material: stick
+        buy: 0.75
+        sell: 0.04
+      2:
+        material: charcoal
+        buy: 6
+        sell: 0.4

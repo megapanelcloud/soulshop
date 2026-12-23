@@ -1,0 +1,127 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: wheat_seeds
+        buy: 1
+        sell: 0.05
+      2:
+        material: beetroot_seeds
+        buy: 1.5
+        sell: 0.05
+      3:
+        material: pumpkin_seeds
+        buy: 4
+        sell: 0.05
+      4:
+        material: melon_seeds
+        buy: 4
+        sell: 0.05
+      5:
+        material: wheat
+        buy: 4
+        sell: 0.6
+      6:
+        material: carrot
+        buy: 4
+        sell: 0.4
+      7:
+        material: potato
+        buy: 4
+        sell: 0.4
+      8:
+        material: beetroot
+        buy: 4
+        sell: 0.5
+      9:
+        material: pumpkin
+        buy: 8
+        sell: 1
+      10:
+        material: melon_slice
+        buy: 1.5
+        sell: 0.1
+      11:
+        material: melon
+        buy: 13
+        sell: 0.9
+      12:
+        material: sugar_cane
+        buy: 4
+        sell: 0.4
+      13:
+        material: cactus
+        buy: 4
+        sell: 0.3
+      14:
+        material: cocoa_beans
+        buy: 4
+        sell: 0.3
+      15:
+        material: nether_wart
+        buy: 5
+        sell: 0.5
+      16:
+        material: sweet_berries
+        buy: 3
+        sell: 0.2
+      17:
+        material: glow_berries
+        buy: 4
+        sell: 0.3
+      18:
+        material: brown_mushroom
+        buy: 5
+        sell: 0.5
+      19:
+        material: red_mushroom
+        buy: 5
+        sell: 0.5
+      20:
+        material: kelp
+        buy: 2
+        sell: 0.1
+      21:
+        material: chorus_fruit
+        buy: 6
+        sell: 0.5
+      22:
+        material: hay_block
+        buy: 38
+        sell: 5.4
+      23:
+        material: bone_meal
+        buy: 3
+        sell: 0.2
+      24:
+        material: lily_pad
+        buy: 5
+        sell: 0.4
+      25:
+        material: vine
+        buy: 4
+        sell: 0.2
+      26:
+        material: egg
+        buy: 3
+        sell: 0.3
+      27:
+        material: milk_bucket
+        buy: 60
+      28:
+        material: honey_bottle
+        buy: 12
+        sell: 1
+      29:
+        material: honeycomb
+        buy: 10
+        sell: 1
+      30:
+        material: torchflower_seeds
+        buy: 80
+        sell: 8
+      31:
+        material: pitcher_pod
+        buy: 80
+        sell: 8

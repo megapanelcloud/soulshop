@@ -1,0 +1,204 @@
+# The items of the section Blocks. An item needs a material and a buy or a sell price; leave
+# one out, or write -1, and it cannot be bought or sold. Items fill the page in this order
+# unless they have a slot. docs/SHOPS.md lists everything an item can have.
+
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: dirt
+        buy: 1
+        sell: 0.1
+      2:
+        material: grass_block
+        buy: 3
+        sell: 0.2
+      3:
+        material: coarse_dirt
+        buy: 2
+        sell: 0.1
+      4:
+        material: podzol
+        buy: 4
+        sell: 0.2
+      5:
+        material: mycelium
+        buy: 8
+        sell: 0.5
+      6:
+        material: mud
+        buy: 2
+        sell: 0.1
+      7:
+        material: clay
+        buy: 6
+        sell: 0.8
+      8:
+        material: sand
+        buy: 2
+        sell: 0.2
+      9:
+        material: red_sand
+        buy: 2.5
+        sell: 0.2
+      10:
+        material: gravel
+        buy: 2
+        sell: 0.2
+      11:
+        material: stone
+        buy: 2
+        sell: 0.3
+      12:
+        material: cobblestone
+        buy: 1
+        sell: 0.1
+      13:
+        material: mossy_cobblestone
+        buy: 4
+        sell: 0.3
+      14:
+        material: smooth_stone
+        buy: 3
+        sell: 0.3
+      15:
+        material: granite
+        buy: 2
+        sell: 0.1
+      16:
+        material: diorite
+        buy: 2
+        sell: 0.1
+      17:
+        material: andesite
+        buy: 2
+        sell: 0.1
+      18:
+        material: deepslate
+        buy: 2
+        sell: 0.2
+      19:
+        material: cobbled_deepslate
+        buy: 2
+        sell: 0.1
+      20:
+        material: tuff
+        buy: 2
+        sell: 0.1
+      21:
+        material: calcite
+        buy: 3
+        sell: 0.3
+      22:
+        material: dripstone_block
+        buy: 4
+        sell: 0.3
+      23:
+        material: sandstone
+        buy: 6
+        sell: 0.4
+      24:
+        material: red_sandstone
+        buy: 8
+        sell: 0.4
+      25:
+        material: bricks
+        buy: 8
+        sell: 1
+      26:
+        material: mud_bricks
+        buy: 4
+      27:
+        material: stone_bricks
+        buy: 2.5
+      28:
+        material: deepslate_bricks
+        buy: 2.5
+      29:
+        material: obsidian
+        buy: 25
+        sell: 3
+      30:
+        material: crying_obsidian
+        buy: 40
+        sell: 4
+      31:
+        material: glass
+        buy: 3
+        sell: 0.3
+      32:
+        material: ice
+        buy: 4
+        sell: 0.4
+      33:
+        material: packed_ice
+        buy: 32
+        sell: 2
+      34:
+        material: blue_ice
+        buy: 280
+        sell: 12
+      35:
+        material: snow_block
+        buy: 4
+        sell: 0.3
+      36:
+        material: prismarine
+        buy: 12
+        sell: 1
+      37:
+        material: dark_prismarine
+        buy: 25
+        sell: 2
+      38:
+        material: sea_lantern
+        buy: 40
+        sell: 3
+      39:
+        material: netherrack
+        buy: 1
+        sell: 0.05
+      40:
+        material: nether_bricks
+        buy: 6
+        sell: 0.5
+      41:
+        material: basalt
+        buy: 2
+        sell: 0.1
+      42:
+        material: blackstone
+        buy: 2
+        sell: 0.1
+      43:
+        material: soul_sand
+        buy: 4
+        sell: 0.3
+      44:
+        material: soul_soil
+        buy: 4
+        sell: 0.3
+      45:
+        material: magma_block
+        buy: 6
+        sell: 0.5
+  page2:
+    gui-rows: 6
+    items:
+      1:
+        material: end_stone
+        buy: 4
+        sell: 0.3
+      2:
+        material: purpur_block
+        buy: 8
+        sell: 0.5
+      3:
+        material: quartz_block
+        buy: 20
+        sell: 2
+      4:
+        material: sponge
+        buy: 250
+        sell: 25

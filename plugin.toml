@@ -1,0 +1,15 @@
+# The package description the server reads before it loads the library.
+id = "soulshop"
+name = "SoulShop"
+version = "0.1.0"
+# Plugin API version the plugin needs.
+api = "1.0"
+# Base name of the library: libsoulshop.so, soulshop.dll, libsoulshop.dylib
+library = "soulshop"
+threading = "concurrent"
+soft-depends = ["soulshale-placeholders", "soulshale-perms"]
+uses = ["files"]
+# No timers: stock, limits and prices are computed when somebody looks at them.
+sleep-safe = true
+authors = ["SoulShop contributors"]
+description = "A GUI shop: buy and sell screens, /sellall, /sellgui, stock, limits and dynamic prices from EconomyShopGUI-style YAML files."

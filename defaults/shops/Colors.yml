@@ -1,0 +1,279 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: white_wool
+        buy: 6
+        sell: 0.5
+      2:
+        material: light_gray_wool
+        buy: 6
+        sell: 0.5
+      3:
+        material: gray_wool
+        buy: 6
+        sell: 0.5
+      4:
+        material: black_wool
+        buy: 6
+        sell: 0.5
+      5:
+        material: brown_wool
+        buy: 6
+        sell: 0.5
+      6:
+        material: red_wool
+        buy: 6
+        sell: 0.5
+      7:
+        material: orange_wool
+        buy: 6
+        sell: 0.5
+      8:
+        material: yellow_wool
+        buy: 6
+        sell: 0.5
+      9:
+        material: lime_wool
+        buy: 6
+        sell: 0.5
+      10:
+        material: green_wool
+        buy: 6
+        sell: 0.5
+      11:
+        material: cyan_wool
+        buy: 6
+        sell: 0.5
+      12:
+        material: light_blue_wool
+        buy: 6
+        sell: 0.5
+      13:
+        material: blue_wool
+        buy: 6
+        sell: 0.5
+      14:
+        material: purple_wool
+        buy: 6
+        sell: 0.5
+      15:
+        material: magenta_wool
+        buy: 6
+        sell: 0.5
+      16:
+        material: pink_wool
+        buy: 6
+        sell: 0.5
+      17:
+        material: white_concrete
+        buy: 4
+      18:
+        material: light_gray_concrete
+        buy: 4
+      19:
+        material: gray_concrete
+        buy: 4
+      20:
+        material: black_concrete
+        buy: 4
+      21:
+        material: brown_concrete
+        buy: 4
+      22:
+        material: red_concrete
+        buy: 4
+      23:
+        material: orange_concrete
+        buy: 4
+      24:
+        material: yellow_concrete
+        buy: 4
+      25:
+        material: lime_concrete
+        buy: 4
+      26:
+        material: green_concrete
+        buy: 4
+      27:
+        material: cyan_concrete
+        buy: 4
+      28:
+        material: light_blue_concrete
+        buy: 4
+      29:
+        material: blue_concrete
+        buy: 4
+      30:
+        material: purple_concrete
+        buy: 4
+      31:
+        material: magenta_concrete
+        buy: 4
+      32:
+        material: pink_concrete
+        buy: 4
+      33:
+        material: white_terracotta
+        buy: 6
+      34:
+        material: light_gray_terracotta
+        buy: 6
+      35:
+        material: gray_terracotta
+        buy: 6
+      36:
+        material: black_terracotta
+        buy: 6
+      37:
+        material: brown_terracotta
+        buy: 6
+      38:
+        material: red_terracotta
+        buy: 6
+      39:
+        material: orange_terracotta
+        buy: 6
+      40:
+        material: yellow_terracotta
+        buy: 6
+      41:
+        material: lime_terracotta
+        buy: 6
+      42:
+        material: green_terracotta
+        buy: 6
+      43:
+        material: cyan_terracotta
+        buy: 6
+      44:
+        material: light_blue_terracotta
+        buy: 6
+      45:
+        material: blue_terracotta
+        buy: 6
+  page2:
+    gui-rows: 6
+    items:
+      1:
+        material: purple_terracotta
+        buy: 6
+      2:
+        material: magenta_terracotta
+        buy: 6
+      3:
+        material: pink_terracotta
+        buy: 6
+      4:
+        material: white_stained_glass
+        buy: 5
+      5:
+        material: light_gray_stained_glass
+        buy: 5
+      6:
+        material: gray_stained_glass
+        buy: 5
+      7:
+        material: black_stained_glass
+        buy: 5
+      8:
+        material: brown_stained_glass
+        buy: 5
+      9:
+        material: red_stained_glass
+        buy: 5
+      10:
+        material: orange_stained_glass
+        buy: 5
+      11:
+        material: yellow_stained_glass
+        buy: 5
+      12:
+        material: lime_stained_glass
+        buy: 5
+      13:
+        material: green_stained_glass
+        buy: 5
+      14:
+        material: cyan_stained_glass
+        buy: 5
+      15:
+        material: light_blue_stained_glass
+        buy: 5
+      16:
+        material: blue_stained_glass
+        buy: 5
+      17:
+        material: purple_stained_glass
+        buy: 5
+      18:
+        material: magenta_stained_glass
+        buy: 5
+      19:
+        material: pink_stained_glass
+        buy: 5
+      20:
+        material: white_dye
+        buy: 4
+        sell: 0.2
+      21:
+        material: light_gray_dye
+        buy: 4
+        sell: 0.2
+      22:
+        material: gray_dye
+        buy: 4
+        sell: 0.2
+      23:
+        material: black_dye
+        buy: 4
+        sell: 0.2
+      24:
+        material: brown_dye
+        buy: 4
+        sell: 0.2
+      25:
+        material: red_dye
+        buy: 4
+        sell: 0.2
+      26:
+        material: orange_dye
+        buy: 4
+        sell: 0.2
+      27:
+        material: yellow_dye
+        buy: 4
+        sell: 0.2
+      28:
+        material: lime_dye
+        buy: 4
+        sell: 0.2
+      29:
+        material: green_dye
+        buy: 4
+        sell: 0.2
+      30:
+        material: cyan_dye
+        buy: 4
+        sell: 0.2
+      31:
+        material: light_blue_dye
+        buy: 4
+        sell: 0.2
+      32:
+        material: blue_dye
+        buy: 4
+        sell: 0.2
+      33:
+        material: purple_dye
+        buy: 4
+        sell: 0.2
+      34:
+        material: magenta_dye
+        buy: 4
+        sell: 0.2
+      35:
+        material: pink_dye
+        buy: 4
+        sell: 0.2

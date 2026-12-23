@@ -1,0 +1,10 @@
+# A section of the shop. The name of this file is the name of the section; its items are in
+# shops/Blocks.yml. docs/SHOPS.md lists everything that can stand here.
+enable: true
+slot: 10
+title: '<dark_gray>Blocks (%page%/%pages%)'
+item:
+  material: grass_block
+  displayname: '<green>Blocks'
+  lore:
+    - '<gray>Click to open'

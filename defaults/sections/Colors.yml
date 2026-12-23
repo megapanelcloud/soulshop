@@ -1,0 +1,9 @@
+# The section "Colors" in the main menu. Its items are in shops/Colors.yml.
+enable: true
+slot: 12
+title: '<dark_gray>Colors (%page%/%pages%)'
+item:
+  material: magenta_wool
+  displayname: '<light_purple>Colors'
+  lore:
+    - '<gray>Click to open'

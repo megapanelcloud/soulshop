@@ -1,0 +1,9 @@
+# The section "Wood" in the main menu. Its items are in shops/Wood.yml.
+enable: true
+slot: 11
+title: '<dark_gray>Wood (%page%/%pages%)'
+item:
+  material: oak_log
+  displayname: '<gold>Wood'
+  lore:
+    - '<gray>Click to open'

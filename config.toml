@@ -1,0 +1,166 @@
+# SoulShop. "/sreload" applies changes to this file and to sections/ and shops/ at once.
+# Texts take MiniMessage ("<gold>Hi") and "&" codes ("&6Hi"), and placeholders of other plugins
+# such as "%player_name%". An empty text is not shown or sent.
+
+# What shops trade in unless a section names its own "economy":
+#   "economy"           the default currency of the economy plugin
+#   "economy:<name>"    another currency of the economy plugin
+#   "levels"            experience levels
+#   "item:<id>"         items, for example "item:minecraft:emerald"
+currency = "economy"
+
+# Nobody trades in these game modes (creative players could sell items they made up).
+blocked-gamemodes = ["creative", "spectator"]
+# Worlds without a shop, for example ["minecraft:the_end"].
+disabled-worlds = []
+
+# A sell multiplier or a discount never makes selling pay more than buying costs.
+never-sell-above-buy = true
+# Takes damaged tools and armour, for the part of the price that matches what is left of them.
+sell-damaged = true
+# Closes the screen after buying or selling.
+close-after-trade = false
+# Shows sections a player may not open as if they did not exist, instead of refusing the click.
+hide-forbidden-sections = false
+# Writes every trade to transactions.log.
+transaction-log = false
+# Also answers EconomyShopGUI's placeholders (%esgui_buyprice_...%).
+economyshopgui-placeholders = true
+
+# How amounts look. "economy" empty: as the economy plugin writes them; else e.g. "$%amount%".
+[currency-format]
+economy = ""
+levels = "%amount% levels"
+item = "%amount% %currency%"
+
+# What a click on an item does: "buy" and "sell" open the amount screen; "buy-one", "buy-stack",
+# "sell-one", "sell-stack" and "sell-all" trade at once; "none".
+[clicks]
+left = "buy"
+right = "sell"
+shift-left = "buy-stack"
+shift-right = "sell-all"
+drop = "none"
+
+# Discounts in percent, per group and section ("all": every section). A player is in a group with
+# the permission soulshop.discount.<group>; the best discount counts.
+#
+#   [discounts.vip]
+#   all = 5
+#   Blocks = 10
+[discounts]
+
+# What sell prices are multiplied with, the same way: soulshop.multiplier.<group>.
+#
+#   [sell-multipliers.vip]
+#   all = 1.25
+[sell-multipliers]
+
+[main-menu]
+title = "<dark_gray>Shop"
+rows = 4
+
+[sell-gui]
+title = "<dark_gray>Put in what you want to sell"
+rows = 6
+
+[screens]
+buy = "<dark_gray>Buy %item%"
+sell = "<dark_gray>Sell %item%"
+search = "<dark_gray>Search: %query%"
+
+# Buttons. "slot" counts from 0; the ones of a page sit in its last row, 0 to 8.
+[buttons.fill]
+material = "gray_stained_glass_pane"
+
+[buttons.previous]
+slot = 0
+material = "arrow"
+name = "<yellow>Previous page"
+lore = ["<gray>Page %page% of %pages%"]
+
+[buttons.back]
+slot = 4
+material = "barrier"
+name = "<red>Back"
+lore = []
+
+[buttons.balance]
+slot = 3
+material = "gold_ingot"
+name = "<gold>Balance"
+lore = ["<gray>%balance%"]
+
+[buttons.next]
+slot = 8
+material = "arrow"
+name = "<yellow>Next page"
+lore = ["<gray>Page %page% of %pages%"]
+
+[buttons.add]
+material = "lime_stained_glass_pane"
+name = "<green>+%amount%"
+lore = []
+
+[buttons.remove]
+material = "red_stained_glass_pane"
+name = "<red>-%amount%"
+lore = []
+
+[buttons.max]
+material = "hopper"
+name = "<aqua>As many as possible"
+lore = []
+
+[buttons.confirm-buy]
+material = "lime_concrete"
+name = "<green>Buy %amount%"
+lore = ["<gray>Price: <white>%total%", "<gray>Balance: <white>%balance%"]
+
+[buttons.confirm-sell]
+material = "red_concrete"
+name = "<gold>Sell %amount%"
+lore = ["<gray>You get: <white>%total%", "<gray>Balance: <white>%balance%"]
+
+# Lines below an item, each group only where it applies.
+[item-lore]
+buy = ["", "<gray>Buy: <green>%buy%"]
+sell = ["<gray>Sell: <red>%sell%"]
+discount = ["<gray>Your discount: <green>%discount%%"]
+stock = ["<gray>In stock: <white>%stock%"]
+buy-left = ["<gray>You can still buy: <white>%buy-left%"]
+sell-left = ["<gray>You can still sell: <white>%sell-left%"]
+restock = ["<gray>Starts again in <white>%restock%"]
+click-buy = ["", "<yellow>Left click <gray>to buy"]
+click-sell = ["<yellow>Right click <gray>to sell, with shift all"]
+
+# Sounds as "<id> <volume> <pitch>"; empty: none.
+[sounds]
+trade = "minecraft:entity.experience_orb.pickup 0.6 1.2"
+refuse = "minecraft:entity.villager.no 0.6 1"
+click = ""
+
+[messages]
+bought = "<green>You bought <white>%amount%x %item%<green> for <white>%total%<green>."
+sold = "<green>You sold <white>%amount%x %item%<green> for <white>%total%<green>."
+sold-many = "<green>You sold <white>%items%<green> items for <white>%total%<green>."
+no-money = "<red>You need <white>%total%<red>, but you have <white>%balance%<red>."
+no-room = "<red>Your inventory is full."
+nothing-to-sell = "<red>You have nothing the shop would buy."
+none-of-item = "<red>You have no %item% to sell."
+not-for-sale = "<red>The shop does not sell this item."
+not-wanted = "<red>The shop does not buy this item."
+minimum = "<red>The smallest amount is <white>%limit%<red>."
+sold-out = "<red>This is used up for now."
+sold-out-until = "<red>This is used up for now. It starts again in <white>%restock%<red>."
+kept = "<yellow>%kept% items came back, the shop does not buy them."
+no-permission = "<red>You may not do that."
+no-section = "<red>There is no such shop."
+no-results = "<red>Nothing in the shop is called \"%query%\"."
+wrong-gamemode = "<red>You cannot trade in your game mode."
+wrong-world = "<red>There is no shop in this world."
+no-economy = "<red>No economy plugin is installed, so this shop cannot trade."
+refused = "<red>The payment was refused: <white>%reason%"
+failed = "<red>That did not work, nothing was traded."
+cancelled = "<red>This trade was not allowed."
+reloaded = "<yellow>The shop was changed, please open it again."

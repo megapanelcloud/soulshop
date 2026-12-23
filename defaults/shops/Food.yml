@@ -1,0 +1,103 @@
+pages:
+  page1:
+    gui-rows: 6
+    items:
+      1:
+        material: bread
+        buy: 14
+        sell: 1.5
+      2:
+        material: apple
+        buy: 5
+        sell: 0.5
+      3:
+        material: golden_apple
+        buy: 220
+      4:
+        material: golden_carrot
+        buy: 28
+      5:
+        material: baked_potato
+        buy: 6
+        sell: 0.5
+      6:
+        material: beef
+        buy: 6
+        sell: 0.7
+      7:
+        material: cooked_beef
+        buy: 8
+        sell: 0.8
+      8:
+        material: porkchop
+        buy: 6
+        sell: 0.7
+      9:
+        material: cooked_porkchop
+        buy: 8
+        sell: 0.8
+      10:
+        material: mutton
+        buy: 5
+        sell: 0.6
+      11:
+        material: cooked_mutton
+        buy: 7
+        sell: 0.7
+      12:
+        material: chicken
+        buy: 5
+        sell: 0.5
+      13:
+        material: cooked_chicken
+        buy: 7
+        sell: 0.6
+      14:
+        material: rabbit
+        buy: 6
+        sell: 0.6
+      15:
+        material: cooked_rabbit
+        buy: 8
+        sell: 0.7
+      16:
+        material: cod
+        buy: 5
+        sell: 0.6
+      17:
+        material: cooked_cod
+        buy: 7
+        sell: 0.7
+      18:
+        material: salmon
+        buy: 6
+        sell: 0.7
+      19:
+        material: cooked_salmon
+        buy: 8
+        sell: 0.8
+      20:
+        material: tropical_fish
+        buy: 8
+        sell: 1
+      21:
+        material: pufferfish
+        buy: 8
+        sell: 1
+      22:
+        material: dried_kelp
+        buy: 2
+        sell: 0.1
+      23:
+        material: cookie
+        buy: 3
+        sell: 0.1
+      24:
+        material: pumpkin_pie
+        buy: 16
+      25:
+        material: cake
+        buy: 80
+      26:
+        material: mushroom_stew
+        buy: 14
