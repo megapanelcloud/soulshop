@@ -28,11 +28,11 @@ impl<'a> Artist<'a> {
         let settings = &catalog.settings;
         let rates = catalog.rates(Player::new(self.player), &section.name);
         let mut vals = Vals::new(self.player);
-        vals.set(Var::Section, &*section.plain_title)
+        vals.set(Var::Section, &*section.faces.get(self.language).plain_title)
             .set(Var::Item, item.name());
         let (title, confirm) = match side {
-            Side::Buy => (&settings.buy_title, Knob::ConfirmBuy),
-            Side::Sell => (&settings.sell_title, Knob::ConfirmSell),
+            Side::Buy => (&self.words().buy_title, Knob::ConfirmBuy),
+            Side::Sell => (&self.words().sell_title, Knob::ConfirmSell),
         };
         let mut screen = Screen::new(TRADE_ROWS, title.render(&vals));
         let shown = self.item(item, section, rates, amount, false)?;
@@ -43,7 +43,7 @@ impl<'a> Artist<'a> {
                 steps.reverse();
             }
             for (slot, step) in slots.into_iter().zip(steps) {
-                let Some(icon) = catalog.button(knob) else {
+                let Some(icon) = self.button(knob) else {
                     continue;
                 };
                 vals.number(Var::Amount, step);
@@ -71,12 +71,15 @@ impl<'a> Artist<'a> {
         };
         let outlook = self.outlook((index, item, section), side, amount, &cost)?;
         vals.number(Var::Amount, amount)
-            .set(Var::Total, section.currency.text(cost(amount), settings))
+            .set(
+                Var::Total,
+                section.currency.text(cost(amount), settings, self.words()),
+            )
             .set(Var::Balance, self.balance(&section.currency));
         self.confirm(&mut screen, confirm, outlook, &mut vals)?;
-        screen.icon(MAX, catalog.button(Knob::Max), &vals)?;
+        screen.icon(MAX, self.button(Knob::Max), &vals)?;
         self.buttons(&mut screen, Some(section), Bar::TRADE, &mut vals)?;
-        screen.fill(0..screen.size(), catalog.button(Knob::Fill))?;
+        screen.fill(0..screen.size(), self.button(Knob::Fill))?;
         Ok(Some(screen))
     }
 
@@ -116,7 +119,7 @@ impl<'a> Artist<'a> {
         outlook: Outlook,
         vals: &mut Vals<'_>,
     ) -> Result<()> {
-        let Some(icon) = self.catalog.button(knob) else {
+        let Some(icon) = self.button(knob) else {
             return Ok(());
         };
         let line = match outlook {
@@ -130,7 +133,7 @@ impl<'a> Artist<'a> {
             Outlook::NothingHeld => Some(Lore::NoneHeld),
             Outlook::TooPoor => Some(Lore::NoMoney),
         };
-        let stack = match line.and_then(|line| self.catalog.settings.lore(line)) {
+        let stack = match line.and_then(|line| self.words().lore(line)) {
             Some(more) => icon.draw_with(vals, more)?,
             None => icon.draw(vals)?,
         };

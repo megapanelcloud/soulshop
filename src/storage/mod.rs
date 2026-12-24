@@ -7,10 +7,11 @@ use std::io::{self, Write as _};
 use std::path::Path;
 
 use crate::config::Problems;
+use crate::lang;
 use crate::logic::amounts::is_name;
 
 /// The shops written on the first start: name, section file, shop file.
-const DEFAULTS: &[(&str, &str, &str)] = &include!("../../defaults/list.rs");
+pub const DEFAULTS: &[(&str, &str, &str)] = &include!("../../defaults/list.rs");
 
 /// The largest file that is read; shops are a few kilobytes.
 const MAX_FILE: u64 = 4 * 1024 * 1024;
@@ -21,10 +22,29 @@ pub struct Sources {
     pub config: String,
     /// Name, section file and shop file, by name.
     pub shops: Vec<(String, String, Option<String>)>,
+    /// The language files of `lang/` as (language, content).
+    pub languages: Vec<(String, String)>,
 }
 
-/// Writes the default shops unless there is a `sections` folder already.
+/// The section of this name that is shipped: its name and file.
+pub fn shipped_section(name: &str) -> Option<(&'static str, &'static str)> {
+    DEFAULTS
+        .iter()
+        .find(|(shipped, ..)| shipped.eq_ignore_ascii_case(name))
+        .map(|&(shipped, section, _)| (shipped, section))
+}
+
+/// Writes the language files that are missing, and the default shops unless there is a
+/// `sections` folder already.
 pub fn write_defaults(dir: &Path) -> io::Result<()> {
+    let lang = dir.join("lang");
+    std::fs::create_dir_all(&lang)?;
+    for (code, text) in lang::SHIPPED {
+        let path = lang.join(format!("{code}.json"));
+        if !path.exists() {
+            write(&path, text)?;
+        }
+    }
     let (sections, shops) = (dir.join("sections"), dir.join("shops"));
     if sections.exists() {
         return Ok(());
@@ -53,6 +73,7 @@ pub fn read(dir: &Path, problems: &mut Problems) -> io::Result<Sources> {
             String::new()
         }),
         shops: Vec::new(),
+        languages: languages(&dir.join("lang"), problems),
     };
     let mut names = Vec::new();
     for entry in std::fs::read_dir(dir.join("sections"))? {
@@ -97,6 +118,22 @@ pub fn read(dir: &Path, problems: &mut Problems) -> io::Result<Sources> {
         out.shops.push((name, section, shop));
     }
     Ok(out)
+}
+
+fn languages(folder: &Path, problems: &mut Problems) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let file = entry.file_name();
+        let Some(code) = file.to_str().and_then(|f| f.strip_suffix(".json")) else {
+            continue;
+        };
+        match read_text(&entry.path()) {
+            Ok(text) => found.push((code.to_owned(), text)),
+            Err(e) => problems.push(format!("lang/{code}.json cannot be read: {e}")),
+        }
+    }
+    found.sort();
+    found
 }
 
 /// Replaces a file as a whole: after a crash there is the old one or the new one.
@@ -156,6 +193,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(sources.shops.len(), DEFAULTS.len());
         assert!(sources.shops.iter().all(|(_, _, shop)| shop.is_some()));
+        assert_eq!(sources.languages.len(), lang::SHIPPED.len());
         // Only config.toml is missing here; the server writes it.
         assert_eq!(problems.len(), 1, "{problems:?}");
     }

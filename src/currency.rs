@@ -3,7 +3,7 @@
 use soulshale_plugin::services::{Economy, Refusal};
 use soulshale_plugin::{Ctx, ErrorCode, Key, Result, Uuid};
 
-use crate::config::Settings;
+use crate::config::{Reason, Settings, Words};
 use crate::inventory::{self, Contents};
 use crate::logic::markup::amount_text;
 use crate::logic::{price, slots};
@@ -28,7 +28,7 @@ pub enum Paid {
     /// Nobody provides an economy.
     NoEconomy,
     /// The economy plugin said no, and why.
-    Refused(&'static str),
+    Refused(Reason),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -61,7 +61,7 @@ impl Currency {
     }
 
     /// An amount as players read it.
-    pub fn text(&self, amount: f64, settings: &Settings) -> String {
+    pub fn text(&self, amount: f64, settings: &Settings, words: &Words) -> String {
         let format = match &self.kind {
             Kind::Economy(name) => {
                 if settings.money_format.is_empty() {
@@ -69,8 +69,8 @@ impl Currency {
                 }
                 &settings.money_format
             }
-            Kind::Levels => &settings.levels_format,
-            Kind::Item(..) => &settings.item_format,
+            Kind::Levels => &words.levels_format,
+            Kind::Item(..) => &words.item_format,
         };
         amount_text(format, &price::number(amount), &self.name)
     }
@@ -206,12 +206,12 @@ fn whole(amount: f64) -> i64 {
     n
 }
 
-fn reason(why: Refusal) -> &'static str {
+fn reason(why: Refusal) -> Reason {
     match why {
-        Refusal::InsufficientFunds => "not enough money",
-        Refusal::NoAccount => "no account",
-        Refusal::InvalidAmount => "invalid amount",
-        Refusal::Limit => "limit reached",
-        Refusal::Failed => "the economy plugin failed",
+        Refusal::InsufficientFunds => Reason::Funds,
+        Refusal::NoAccount => Reason::Account,
+        Refusal::InvalidAmount => Reason::Amount,
+        Refusal::Limit => Reason::Limit,
+        Refusal::Failed => Reason::Failed,
     }
 }

@@ -1,6 +1,7 @@
 //! `sections/<name>.yml` and `shops/<name>.yml`, laid out as EconomyShopGUI's files. Reading
 //! them needs no server, only the names of the items.
 
+mod face;
 mod item;
 mod look;
 mod page;
@@ -15,6 +16,7 @@ use crate::config::Money;
 use crate::logic::market::Rules;
 use crate::text::Template;
 
+pub use face::{Face, said};
 pub use page::read;
 
 /// The most items one trade may ask for: a full inventory of stacks of 99.

@@ -8,6 +8,7 @@ mod core;
 mod currency;
 mod events;
 mod inventory;
+mod lang;
 mod logic;
 mod menus;
 mod placeholders;
@@ -37,6 +38,7 @@ impl ConcurrentPlugin for SoulShop {
         storage::write_defaults(&dir)
             .map_err(|e| Error::msg(format!("the default shops cannot be written: {e}")))?;
         commands::register(load)?;
+        events::follow_languages(load)?;
         let handlers = vec![
             load.on::<event::InventoryClick>()
                 .handle(|this, ctx, e| events::on_click(&this.core, ctx, e))?,

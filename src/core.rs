@@ -11,6 +11,7 @@ use soulshale_plugin::{Ctx, Error, Owner, Result, Subscription, Uuid, raw, sched
 use crate::catalog::{self, Catalog};
 use crate::commands;
 use crate::config::{self, Problems};
+use crate::logic::language::Readers;
 use crate::logic::market::{Market, Rules, Side, Ticket};
 use crate::menus::Session;
 use crate::storage;
@@ -40,6 +41,8 @@ pub struct Core {
     log: Mutex<String>,
     /// Why this server cannot have a shop.
     shut: OnceLock<String>,
+    /// The language of the players online.
+    pub readers: Arc<Readers>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -65,10 +68,12 @@ pub enum Taken {
 
 impl Core {
     pub fn new(dir: PathBuf, event: u32) -> Core {
+        let readers = Arc::new(Readers::default());
         Core {
             dir,
             event,
-            catalog: RwLock::new(Arc::new(Catalog::empty())),
+            catalog: RwLock::new(Arc::new(Catalog::empty(Arc::clone(&readers)))),
+            readers,
             market: Mutex::default(),
             sessions: Mutex::default(),
             gate: Mutex::new(true),
@@ -98,7 +103,7 @@ impl Core {
     pub fn shut(&self, why: String) {
         let _disk = lock(&self.disk);
         let _ = self.shut.set(why);
-        let mut empty = Catalog::empty();
+        let mut empty = Catalog::empty(Arc::clone(&self.readers));
         empty.generation = self.catalog().generation.wrapping_add(1);
         let mut catalog = self.catalog.write().unwrap_or_else(PoisonError::into_inner);
         let old = std::mem::replace(&mut *catalog, Arc::new(empty));
@@ -295,6 +300,7 @@ impl Core {
         }
         let mut new = catalog::build(&sources, &mut problems)?;
         new.generation = self.catalog().generation.wrapping_add(1);
+        new.read_by(Arc::clone(&self.readers));
         register_nodes(&new);
         let kept = config::superseded(&sources.config);
         if kept > 0 {

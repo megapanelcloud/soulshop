@@ -2,6 +2,22 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-24
+
+Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0). Prices, buying and
+selling work as before.
+
+### Added
+
+- German: players with a German client read menu titles, buttons, tooltips, messages, help and the
+  names of the shipped categories in German; everyone else reads English
+- `lang/en_us.json` and `lang/de_de.json` in the plugin's folder; further languages can be added
+
+### Upgrading
+
+- Shop files and `config.toml` keep working. Texts you changed there are shown to everyone, texts
+  left as shipped now follow each player's language.
+
 ## [0.2.1] - 2026-12-24
 
 Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0).

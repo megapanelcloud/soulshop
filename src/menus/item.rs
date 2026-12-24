@@ -6,7 +6,7 @@ use super::Artist;
 use crate::catalog::{self, Item, Section};
 use crate::config::{Click, Lore};
 use crate::core::now;
-use crate::logic::duration::time_left;
+use crate::logic::duration::time_left_in;
 use crate::logic::market::Side;
 use crate::logic::price::{Rates, number};
 use crate::text::{Vals, Var};
@@ -71,7 +71,10 @@ impl Artist<'_> {
         let ledger = self.ledger(item);
         if item.buy > 0.0 {
             let price = section.currency.cost(unit.buy * ledger.buy);
-            vals.set(Var::Buy, section.currency.text(price, settings));
+            vals.set(
+                Var::Buy,
+                section.currency.text(price, settings, self.words()),
+            );
             groups.push(Lore::Buy);
             if rates.buy < 1.0 {
                 vals.set(Var::Discount, number(rates.discount()));
@@ -81,7 +84,10 @@ impl Artist<'_> {
         if item.sell > 0.0 {
             // One item may be worth less than a cent, so this is not rounded down to nothing.
             let price = unit.sell * ledger.sell;
-            vals.set(Var::Sell, section.currency.text(price, settings));
+            vals.set(
+                Var::Sell,
+                section.currency.text(price, settings, self.words()),
+            );
             groups.push(Lore::Sell);
         }
         for (var, value, group) in [
@@ -95,7 +101,7 @@ impl Artist<'_> {
             }
         }
         if let Some(seconds) = ledger.restock {
-            vals.set(Var::Restock, time_left(seconds));
+            vals.set(Var::Restock, time_left_in(seconds, &self.words().units));
             groups.push(Lore::Restock);
         }
         if item.buy > 0.0 && (ledger.stock == Some(0) || ledger.buy_left == Some(0)) {
@@ -122,15 +128,15 @@ impl Artist<'_> {
         count: u32,
         hints: bool,
     ) -> Result<ItemStack> {
-        let settings = &self.catalog.settings;
         let extra = item.extra.as_deref();
         let stack = item.stack(count.clamp(1, u32::from(item.max_stack)))?;
         let mut vals = Vals::new(self.player);
-        vals.set(Var::Section, &*section.plain_title);
+        vals.set(Var::Section, &*section.faces.get(self.language).plain_title);
         let groups = self.facts(item, section, rates, hints, &mut vals);
         let mut lore = String::with_capacity(256);
         let own = extra.map(|e| &e.lore).filter(|l| !l.is_empty());
-        let shop = groups.iter().filter_map(|g| settings.lore(*g));
+        let words = self.words();
+        let shop = groups.iter().filter_map(|g| words.lore(*g));
         for template in own.into_iter().chain(shop) {
             if !lore.is_empty() {
                 lore.push(',');

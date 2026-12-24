@@ -31,6 +31,7 @@ with examples.
 | `src/trade/` | Buying and selling |
 | `src/storage/` | The only module that loads and saves |
 | `src/placeholders.rs` | The placeholder API |
+| `src/lang.rs`, `lang/` | The texts per language |
 | `config.toml`, `defaults/` | Default config and shop |
 
 A new feature gets a file of its own.
@@ -67,6 +68,9 @@ A new feature gets a file of its own.
 - **Fail closed.** A file that cannot be read does not replace the running shop, and an unknown
   currency never becomes another one.
 - **Texts.** Messages come from `[messages]` in `config.toml`, item texts from the shop files.
+  Every text players read also stands in each file of `lang/`. These files are written to the
+  server once: a release that changes a shipped text must bring unchanged ones up to date, as
+  `defaults/config-0.1.toml` does for `config.toml`.
 - **Least rights.** Permission nodes with safe defaults; register only `soulshop.*` nodes.
 - **Compatibility.** SemVer for the plugin, a changelog entry per release; keep the SDK pinned to
   the oldest supported Soulshale release. Keep the format of shop files, the commands,

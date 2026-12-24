@@ -10,6 +10,9 @@ changes. Mistakes are named in the server's log and in the chat; everything else
 
 Texts take MiniMessage (`<gold>Hi`), `&` codes (`&6Hi`) and placeholders of other plugins.
 
+In the shipped sections, a `title`, `displayname` or `lore` left as it is follows the player's
+language (`lang/`, keys `section.<name>.*`); one you change is shown to everyone.
+
 ## Sections
 
 ```yaml

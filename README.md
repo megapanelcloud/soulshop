@@ -5,8 +5,9 @@ sell screen, stock, limits, dynamic prices, discounts and an in-game editor. It 
 written in Rust. The files use the layout and field names of the Paper plugin
 [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) by Gypopo; the code is an
 independent implementation.
+Players with a German client read the shop in German, everyone else in English.
 
-**Version 0.2.1**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.3.0**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
 
 ![The main menu with eleven sections](docs/images/shop.png)
 
@@ -24,6 +25,10 @@ independent implementation.
 
 *After a sale: the sum, and what was sold.*
 
+![The chat help in German](docs/images/german.png)
+
+*`/shop help` for a player with a German client.*
+
 The pictures are cropped screenshots of a Soulshale `0.1.0-beta.38` server with the default files,
 taken with [minecraft-web-client](https://github.com/zardoy/minecraft-web-client), a browser client
 that draws the menus itself. The official client looks a little different.
@@ -33,6 +38,7 @@ that draws the menus itself. The official client looks a little different.
 | [docs/SHOPS.md](docs/SHOPS.md) | Everything a section, a page and an item can have |
 | [docs/DEVELOPERS.md](docs/DEVELOPERS.md) | The trade event, how the plugin is built, how it stays cheap |
 | [config.toml](config.toml) | All settings with comments: clicks, texts, buttons, sounds, discounts |
+| [lang/](lang/) | The English and German texts |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 
 ## Installation
@@ -40,7 +46,7 @@ that draws the menus itself. The official client looks a little different.
 1. Put `soulshop-<version>.soul` (from the releases of this repository; Linux x86_64) into the server's `plugins/` folder.
 2. Install an economy plugin if the shop should trade in money. Without one, set `currency` in
    `config.toml` to `"levels"` or `"item:minecraft:emerald"`.
-3. Start the server. `plugins/soulshop/` then has `config.toml`, `sections/` and `shops/` with
+3. Start the server. `plugins/soulshop/` then has `config.toml`, `lang/`, `sections/` and `shops/` with
    11 sections and 410 items.
 4. Players open the shop with `/shop`.
 
@@ -109,6 +115,22 @@ Section permissions also count for `/sellall`, `/sellgui` and the search.
 - Chat messages start with `messages.prefix`; `""` removes it.
 - `[sounds]` sets every sound, `enabled = false` switches all of them off.
 
+## Languages
+
+Every player reads the shop in the language of their client: German for a German client (also
+Austrian and Swiss), English for all others. That covers menu titles, buttons, tooltips, messages,
+the help and the names of the shipped categories. The client names the items itself.
+
+- **Your own texts win.** A text you changed in `config.toml` or in a shipped file of `sections/`
+  is shown to everyone. Only texts left as shipped follow the player's language.
+- `plugins/soulshop/lang/` holds `en_us.json` and `de_de.json`. Edit a text there to change it for
+  one language, or add a file such as `fr_fr.json` for another one; a text it does not have is
+  English. A new line in a tooltip is written `\n`. `/sreload` applies changes.
+- Categories of your own, item names and titles in `shops/` show as you wrote them.
+- `/shop search` looks for English item names or names of your own.
+- The answers of `/editshop`, `/shopgive` and `/sreload` and the server's log are in English.
+- A player who was online while the plugin was reloaded reads English until they join again.
+
 ## Placeholders
 
 The shop's own texts may use placeholders of other plugins, and it offers its own to them. With
@@ -139,7 +161,7 @@ EconomyShopGUI's `%esgui_buyprice_...%`, `%esgui_sellprice_...%`, `%esgui_discou
 Copy `sections/*.yml` and `shops/*.yml` into `plugins/soulshop/` and run `/sreload`. Items and values
 the plugin cannot read are named in the server's log with file and place. Fields that are not in
 [docs/SHOPS.md](docs/SHOPS.md) are ignored, so compare a few items with your old shop. `config.yml`
-and the language files are not read; their settings are in `config.toml`.
+and its language files are not read; their settings are in `config.toml` and `lang/`.
 
 Not included: rotating shops, shop stands, Bedrock forms, Discord messages, seasonal prices,
 transaction rankings, experience points as a currency (levels work) and selling what is inside

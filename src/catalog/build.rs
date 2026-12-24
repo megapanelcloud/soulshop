@@ -1,11 +1,16 @@
 //! Makes the catalog from the files.
 
+use std::sync::Arc;
+
 use soulshale_plugin::{Error, ItemMeta, ItemStack, Key, Result, item_type};
 
-use super::{Catalog, Extra, Icon, Item, Page, Section};
+use super::faces::{per_language, translate};
+use super::layout::{HIDDEN, NEXT, places, warn_of_loops};
+use super::{Catalog, Extra, Face, Icon, Item, Page, Section};
 use crate::config::{self, Button, Knob, Money, Problems};
 use crate::currency::{Currency, Kind};
-use crate::logic::arbitrage::{self, Offer};
+use crate::lang::Languages;
+use crate::logic::language::{PerLanguage, Readers};
 use crate::logic::markup;
 use crate::shopfile::{self, Act, Look, Names, RawItem};
 use crate::storage::Sources;
@@ -14,7 +19,8 @@ use crate::text::Template;
 /// Makes the catalog from the files. What is wrong is named in `problems` and left out.
 pub fn build(sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
     let names = Names::new(&soulshale_plugin::registry_entries("minecraft:item")?);
-    let (settings, buttons) = config::read(&sources.config, problems);
+    let languages = Languages::new(&sources.languages, problems);
+    let (settings, buttons) = config::read(&sources.config, &languages, problems);
     let mut b = Builder {
         names: &names,
         problems,
@@ -35,7 +41,8 @@ pub fn build(sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
     let mut sections = Vec::new();
     for (name, section, shop) in &sources.shops {
         if let Some(raw) = shopfile::read(name, section, shop.as_deref(), &names, b.problems)
-            && let Some(section) = b.section(raw, &default, sections.len())
+            && let looks = translate(name, section, &raw, languages.tables())
+            && let Some(section) = b.section(raw, looks, &default, sections.len())
         {
             sections.push(section);
         }
@@ -73,6 +80,8 @@ pub fn build(sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
         settings,
         money: default,
         buttons,
+        languages: languages.codes().into(),
+        readers: Arc::new(Readers::default()),
         names,
         sections: sections.into(),
         pages: pages.into(),
@@ -82,71 +91,6 @@ pub fn build(sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
         generation: 0,
     })
 }
-
-/// Names plain items that one offer sells for less than another one pays in the same currency:
-/// `never-sell-above-buy` looks at each offer alone.
-fn warn_of_loops(sections: &[Section], items: &[Item], problems: &mut Problems) {
-    let offers = items
-        .iter()
-        .filter(|i| i.product().is_none())
-        .filter_map(|i| {
-            let currency = &sections.get(usize::from(i.section))?.currency;
-            Some(Offer {
-                item: i.id,
-                currency,
-                buy: i.buy,
-                sell: i.sell,
-                data: i,
-            })
-        });
-    for (cheap, dear) in arbitrage::loops(offers) {
-        let name = |i: &Item| {
-            let section = sections.get(usize::from(i.section));
-            format!("{}.{}", section.map_or("", |s| &s.name), i.path)
-        };
-        problems.push(format!(
-            "{} sells for {} but {} pays {} for it: players can earn money in a loop",
-            name(cheap),
-            cheap.buy,
-            name(dear),
-            dear.sell
-        ));
-    }
-}
-
-/// Gives the sections of the main menu their slots; `HIDDEN` stays out of it.
-fn places(sections: &mut [Section], rows: u8, problems: &mut Problems) {
-    let size = rows * 9;
-    let mut taken = 0u64;
-    for s in sections.iter_mut() {
-        if let Some(slot) = s.slot.filter(|&slot| slot != HIDDEN && slot != NEXT) {
-            if slot >= size || taken & (1 << slot) != 0 {
-                problems.push(format!(
-                    "sections/{}.yml: slot {slot} is taken or outside of the main menu",
-                    s.name
-                ));
-                s.slot = Some(NEXT);
-            } else {
-                taken |= 1 << slot;
-            }
-        }
-    }
-    for s in sections.iter_mut() {
-        match s.slot {
-            Some(HIDDEN) => s.slot = None,
-            Some(NEXT) => {
-                s.slot = (0..size).find(|slot| taken & (1 << slot) == 0);
-                if let Some(slot) = s.slot {
-                    taken |= 1 << slot;
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-const HIDDEN: u8 = u8::MAX;
-const NEXT: u8 = u8::MAX - 1;
 
 struct Builder<'a> {
     names: &'a Names,
@@ -183,7 +127,7 @@ impl Builder<'_> {
         })
     }
 
-    fn button(&mut self, key: &str, button: Button) -> Option<(u8, Icon)> {
+    fn button(&mut self, key: &str, button: Button) -> Option<(u8, PerLanguage<Icon>)> {
         let Some((name, id)) = self.names.find(&button.material) else {
             self.problems.push(format!(
                 "config.toml: buttons.{key}: there is no item {}",
@@ -195,16 +139,19 @@ impl Builder<'_> {
         if id == 0 {
             return None;
         }
-        let made = Key::of(&name)
-            .and_then(|key| ItemStack::new(key, 1))
-            .and_then(|stack| {
-                if button.name.is_empty() && button.lore.is_empty() {
+        let made: Result<Vec<Icon>> = button
+            .texts
+            .into_iter()
+            .map(|(label, lore)| {
+                let stack = ItemStack::new(Key::of(&name)?, 1)?;
+                if label.is_empty() && lore.is_empty() {
                     stack.apply(&ItemMeta::new().hide_tooltip())?;
                 }
-                Icon::new(stack, button.name, button.lore)
-            });
-        match made {
-            Ok(icon) => Some((button.slot, icon)),
+                Icon::new(stack, label, lore)
+            })
+            .collect();
+        match made.map(per_language) {
+            Ok(icons) => icons.map(|icons| (button.slot, icons)),
             Err(e) => {
                 self.problems
                     .push(format!("config.toml: buttons.{key}: {e}"));
@@ -255,6 +202,7 @@ impl Builder<'_> {
     fn section(
         &mut self,
         raw: shopfile::RawSection,
+        looks: Vec<(String, Look)>,
         default: &Currency,
         index: usize,
     ) -> Option<Section> {
@@ -268,7 +216,17 @@ impl Builder<'_> {
             Some(money) => self.currency(&money, &at)?,
             None => default.clone(),
         };
-        let icon = self.icon(raw.icon, &at)?;
+        let faces = looks
+            .into_iter()
+            .map(|(title, look)| {
+                Some(Face {
+                    plain_title: markup::without_pages(&markup::strip(&title)).into(),
+                    title: Template::text(&title),
+                    icon: self.icon(look, &at)?,
+                })
+            })
+            .collect::<Option<Vec<Face>>>()?;
+        let faces = per_language(faces)?;
         let fill = raw.fill.and_then(|look| self.icon(look, &at));
         let first = u32::try_from(self.items.len()).ok()?;
         for page in raw.pages {
@@ -289,9 +247,7 @@ impl Builder<'_> {
         }
         Some(Section {
             node: format!("soulshop.shop.{}", raw.name.to_ascii_lowercase()).into(),
-            plain_title: markup::without_pages(&markup::strip(&raw.title)).into(),
-            title: Template::text(&raw.title),
-            icon,
+            faces,
             slot: Some(if raw.hidden {
                 HIDDEN
             } else {

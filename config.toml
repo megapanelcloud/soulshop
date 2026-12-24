@@ -1,6 +1,8 @@
 # SoulShop. "/sreload" applies changes to this file and to sections/ and shops/ at once.
 # Texts take MiniMessage ("<gold>Hi") and "&" codes ("&6Hi"), and placeholders of other plugins
 # such as "%player_name%". An empty text is not shown or sent.
+# A text you change here is shown to everyone. A text left as it is follows the language of the
+# player's client: lang/<code>.json.
 
 # The layout of this file; do not change it.
 config-version = 1

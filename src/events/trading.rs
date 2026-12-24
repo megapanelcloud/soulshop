@@ -126,25 +126,21 @@ impl Clicked<'_> {
                         let mut items = catalog.page_items(page);
                         !items.any(|(_, i)| i.slot == slot && i.is_shown(player))
                     });
-                let title = page.title.as_ref().unwrap_or(&section.title);
+                let face = section.faces.get(catalog.language(self.player));
+                let title = page.title.as_ref().unwrap_or(&face.title);
                 (title, Some(item.slot), balance)
             }
             View::Search { found, page, .. } => {
                 let slot = results(found, *page).iter().position(|&i| i == index);
                 let slot = slot.and_then(|s| u8::try_from(s).ok());
-                (&catalog.settings.search_title, slot, None)
+                (&catalog.words(self.player).search_title, slot, None)
             }
             _ => return self.show(view),
         };
         if title.is_live() {
             return self.show(view);
         }
-        let artist = Artist {
-            core: self.core,
-            ctx: self.ctx,
-            player: self.player,
-            catalog,
-        };
+        let artist = Artist::new(self.core, self.ctx, self.player, catalog);
         let put = |slot: u8, stack: &Drawn<'_>| {
             let holder = inventory::menu_holder(self.player);
             raw::inventories::set_slots(self.ctx, &holder, slot.into(), &[stack.handle()])
@@ -157,7 +153,7 @@ impl Clicked<'_> {
             )?;
         }
         if let Some(slot) = balance.filter(|_| done)
-            && let Some(icon) = catalog.button(Knob::Balance)
+            && let Some(icon) = artist.button(Knob::Balance)
         {
             let mut vals = Vals::new(self.player);
             vals.set(Var::Balance, artist.balance(&section.currency));

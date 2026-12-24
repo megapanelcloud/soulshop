@@ -30,7 +30,13 @@ pub fn seconds(text: &str) -> Option<u32> {
 
 /// Seconds as `1d 2h`, the two largest units.
 pub fn time_left(seconds: u64) -> String {
-    let units = [(86_400, 'd'), (3600, 'h'), (60, 'm'), (1, 's')];
+    time_left_in(seconds, &["d", "h", "m", "s"])
+}
+
+/// [`time_left`] with the names of another language for days, hours, minutes and seconds.
+pub fn time_left_in<S: AsRef<str>>(seconds: u64, names: &[S; 4]) -> String {
+    let [day, hour, minute, second] = names;
+    let units = [(86_400, day), (3600, hour), (60, minute), (1, second)];
     let mut rest = seconds;
     let mut out = String::new();
     let mut shown = 0;
@@ -42,14 +48,18 @@ pub fn time_left(seconds: u64) -> String {
                 out.push(' ');
             }
             out.push_str(&n.to_string());
-            out.push(name);
+            out.push_str(name.as_ref());
             shown += 1;
         }
         if shown == 2 {
             break;
         }
     }
-    if out.is_empty() { "0s".into() } else { out }
+    if out.is_empty() {
+        format!("0{}", second.as_ref())
+    } else {
+        out
+    }
 }
 
 /// Seconds since 1970 as `2026-12-23 14:05:09` (UTC).
@@ -87,6 +97,7 @@ mod tests {
         assert_eq!(time_left(129_661), "1d 12h");
         assert_eq!(time_left(61), "1m 1s");
         assert_eq!(time_left(0), "0s");
+        assert_eq!(time_left_in(90_060, &["T", "h", "min", "s"]), "1T 1h");
     }
 
     #[test]

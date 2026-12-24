@@ -3,13 +3,20 @@
 
 mod build;
 mod check;
+mod faces;
 mod icon;
+mod layout;
+mod section;
+mod wear;
 
-use soulshale_plugin::abi::item_stack;
-use soulshale_plugin::{ItemMeta, ItemStack, Key, Player, Result, item_type};
+use std::sync::Arc;
 
-use crate::config::{self, Knob, Settings};
+use soulshale_plugin::{ItemStack, Key, Player, Result, Uuid};
+
+use crate::config::{self, Knob, Settings, Words};
 use crate::currency::{Currency, Kind};
+use crate::lang::Languages;
+use crate::logic::language::{PerLanguage, Readers};
 use crate::logic::market::Rules;
 use crate::logic::markup::{self, translation_key};
 use crate::logic::price::{self, Rates, Unit};
@@ -19,6 +26,8 @@ use crate::text::Template;
 pub use build::build;
 pub use check::check_numbers;
 pub use icon::{Drawn, Icon, set_texts};
+pub use section::{Face, Page, Section};
+pub use wear::{NOTHING, wear};
 
 /// An item of a shop.
 #[derive(Debug)]
@@ -133,42 +142,17 @@ impl Item {
     }
 }
 
-#[derive(Debug)]
-pub struct Page {
-    pub title: Option<Template>,
-    pub rows: u8,
-    /// Its items in [`Catalog::items`].
-    pub first: u32,
-    pub len: u32,
-}
-
-#[derive(Debug)]
-pub struct Section {
-    pub name: Box<str>,
-    /// The permission to open it.
-    pub node: Box<str>,
-    /// Its name for placeholders and messages, without colours.
-    pub plain_title: Box<str>,
-    pub title: Template,
-    pub icon: Icon,
-    /// Its place in the main menu; `None`: hidden.
-    pub slot: Option<u8>,
-    pub currency: Currency,
-    pub fill: Option<Icon>,
-    /// Its pages in [`Catalog::pages`] and items in [`Catalog::items`].
-    pub first_page: u16,
-    pub pages: u16,
-    pub first: u32,
-    pub len: u32,
-}
-
 /// The whole shop. Immutable; a reload makes a new one.
 #[derive(Debug)]
 pub struct Catalog {
     pub settings: Settings,
     /// What shops trade in unless they say otherwise.
     pub money: Currency,
-    buttons: Vec<Option<(u8, Icon)>>,
+    buttons: Vec<Option<(u8, PerLanguage<Icon>)>>,
+    /// The codes of the languages, English first.
+    languages: Box<[Box<str>]>,
+    /// What language each player reads; it outlives the catalog.
+    readers: Arc<Readers>,
     /// The server's items by name.
     pub names: Names,
     pub sections: Box<[Section]>,
@@ -190,9 +174,12 @@ fn span<T>(all: &[T], first: u32, len: u32) -> &[T] {
 
 impl Catalog {
     /// A shop without anything, until the files are read.
-    pub fn empty() -> Catalog {
-        let (settings, _) = config::read("", &mut Vec::new());
+    pub fn empty(readers: Arc<Readers>) -> Catalog {
+        let languages = Languages::default();
+        let (settings, _) = config::read("", &languages, &mut Vec::new());
         Catalog {
+            languages: languages.codes().into(),
+            readers,
             settings,
             money: Currency {
                 kind: Kind::Economy("".into()),
@@ -216,8 +203,25 @@ impl Catalog {
             .any(|s| matches!(s.currency.kind, Kind::Economy(_)))
     }
 
-    pub fn button(&self, knob: Knob) -> Option<&Icon> {
-        self.buttons.get(knob as usize)?.as_ref().map(|(_, i)| i)
+    /// Puts the catalog to use for the players in `readers`.
+    pub fn read_by(&mut self, readers: Arc<Readers>) {
+        self.readers = readers;
+    }
+
+    /// The language a player reads, as an index into the texts.
+    pub fn language(&self, player: Uuid) -> usize {
+        self.readers.language(player.to_u128(), &self.languages)
+    }
+
+    /// The texts a player reads.
+    pub fn words(&self, player: Uuid) -> &Words {
+        self.settings.words.get(self.language(player))
+    }
+
+    /// A button in a language.
+    pub fn button(&self, knob: Knob, language: usize) -> Option<&Icon> {
+        let (_, icons) = self.buttons.get(knob as usize)?.as_ref()?;
+        Some(icons.get(language))
     }
 
     /// Where a button of a page sits in the last row.
@@ -351,28 +355,6 @@ impl Catalog {
         (open, groups.map(|g| &*g.node).chain(items).collect())
     }
 }
-
-/// Whether a stack is the plain item but for its damage; then how much of it is left.
-pub fn wear(stack: &ItemStack, item: &Item) -> Option<f64> {
-    let max = item_type(item.key).ok()?.max_damage;
-    if max == 0 {
-        return None;
-    }
-    let damage: u32 = stack.component("minecraft:damage").ok()?.parse().ok()?;
-    let rest = stack.try_clone().ok()?;
-    rest.apply(&ItemMeta::new().remove("minecraft:damage"))
-        .ok()?;
-    let plain = ItemStack::new(item.key, 1).ok()?;
-    plain
-        .apply(&ItemMeta::new().remove("minecraft:damage"))
-        .ok()?;
-    rest.same(&plain)
-        .ok()?
-        .then(|| 1.0 - f64::from(damage.min(max)) / f64::from(max))
-}
-
-/// The handle of an empty slot.
-pub const NOTHING: soulshale_plugin::abi::ItemStack = item_stack::EMPTY;
 
 #[cfg(test)]
 mod tests {

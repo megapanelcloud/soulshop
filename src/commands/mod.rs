@@ -169,7 +169,7 @@ impl Reply {
             Some(player) => {
                 let color = if good { "gray" } else { "#ff6b6b" };
                 let mut json = String::from("[\"\",");
-                let prefix = &catalog.settings.prefix;
+                let prefix = &catalog.words(player).prefix;
                 if !prefix.is_empty() {
                     prefix.write(&mut json, &Vals::new(player));
                     json.push(',');

@@ -45,12 +45,7 @@ pub fn show(
             show(&core, ctx, player, view, From::AfterClick, &catalog)
         });
     }
-    let artist = Artist {
-        core,
-        ctx,
-        player,
-        catalog,
-    };
+    let artist = Artist::new(core, ctx, player, catalog);
     let Some(screen) = artist.draw(&view)? else {
         return Ok(());
     };
@@ -145,7 +140,7 @@ pub fn open_sell_gui(core: &Arc<Core>, ctx: &Ctx<'_>, player: Uuid) -> Result<()
         return Ok(());
     }
     let rows = catalog.settings.sell_gui_rows;
-    let title = catalog.settings.sell_gui_title.render(&vals);
+    let title = catalog.words(player).sell_gui_title.render(&vals);
     let container = Arc::new(Container::new(u32::from(rows) * 9)?);
     let menu = Menu::over(&format!("minecraft:generic_9x{rows}"), title, &container);
     let session = Session {

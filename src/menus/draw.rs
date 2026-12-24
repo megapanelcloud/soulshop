@@ -5,8 +5,8 @@ use soulshale_plugin::{Ctx, Player, Result, Uuid};
 use super::bar::{Bar, ORDER};
 use super::screen::Screen;
 use super::{SEARCH_ROWS, View};
-use crate::catalog::{Catalog, Drawn, Page, Section};
-use crate::config::Knob;
+use crate::catalog::{Catalog, Drawn, Icon, Page, Section};
+use crate::config::{Knob, Words};
 use crate::core::Core;
 use crate::currency::Currency;
 use crate::logic::amounts::{RESULTS, results};
@@ -19,12 +19,32 @@ pub struct Artist<'a> {
     pub ctx: &'a Ctx<'a>,
     pub player: Uuid,
     pub catalog: &'a Catalog,
+    /// The language the player reads.
+    pub language: usize,
 }
 
 impl<'a> Artist<'a> {
+    pub fn new(core: &'a Core, ctx: &'a Ctx<'a>, player: Uuid, catalog: &'a Catalog) -> Self {
+        Artist {
+            core,
+            ctx,
+            player,
+            catalog,
+            language: catalog.language(player),
+        }
+    }
+
+    pub fn words(&self) -> &'a Words {
+        self.catalog.settings.words.get(self.language)
+    }
+
+    pub fn button(&self, knob: Knob) -> Option<&'a Icon> {
+        self.catalog.button(knob, self.language)
+    }
+
     pub fn balance(&self, currency: &Currency) -> String {
         match currency.balance(self.ctx, self.player) {
-            Ok(Some(balance)) => currency.text(balance, &self.catalog.settings),
+            Ok(Some(balance)) => currency.text(balance, &self.catalog.settings, self.words()),
             _ => "-".to_owned(),
         }
     }
@@ -54,19 +74,20 @@ impl<'a> Artist<'a> {
     pub fn main(&self) -> Result<Screen<'a>> {
         let settings = &self.catalog.settings;
         let mut vals = Vals::new(self.player);
-        let mut screen = Screen::new(settings.menu_rows, settings.menu_title.render(&vals));
+        let mut screen = Screen::new(settings.menu_rows, self.words().menu_title.render(&vals));
         let mut shown = false;
         for section in &self.catalog.sections {
             let Some(slot) = section.slot else {
                 continue;
             };
+            let face = section.faces.get(self.language);
             if trade::may_open(self.player, section) {
-                screen.icon(slot, Some(&section.icon), &vals)?;
+                screen.icon(slot, Some(&face.icon), &vals)?;
             } else if settings.hide_forbidden {
                 continue;
             } else {
-                vals.set(Var::Section, &*section.plain_title);
-                screen.icon(slot, self.catalog.button(Knob::Locked), &vals)?;
+                vals.set(Var::Section, &*face.plain_title);
+                screen.icon(slot, self.button(Knob::Locked), &vals)?;
             }
             shown = true;
         }
@@ -82,25 +103,26 @@ impl<'a> Artist<'a> {
                 if knob == Knob::Info {
                     vals.set(Var::Balance, self.balance(&self.catalog.money));
                 }
-                screen.icon(slot, self.catalog.button(knob), &vals)?;
+                screen.icon(slot, self.button(knob), &vals)?;
             }
         }
-        screen.fill(0..screen.size(), self.catalog.button(Knob::Fill))?;
+        screen.fill(0..screen.size(), self.button(Knob::Fill))?;
         Ok(screen)
     }
 
     /// Says in the middle of a screen that there is nothing on it.
     fn empty(&self, screen: &mut Screen<'a>, vals: &Vals<'_>) -> Result<()> {
         let middle = (screen.rows - 1) / 2 * 9 + 4;
-        screen.icon(middle, self.catalog.button(Knob::Empty), vals)
+        screen.icon(middle, self.button(Knob::Empty), vals)
     }
 
     pub fn page(&self, section: &'a Section, page: &'a Page, number: u16) -> Result<Screen<'a>> {
+        let face = section.faces.get(self.language);
         let mut vals = Vals::new(self.player);
-        vals.set(Var::Section, &*section.plain_title)
+        vals.set(Var::Section, &*face.plain_title)
             .number(Var::Page, u32::from(number) + 1)
             .number(Var::Pages, u32::from(section.pages));
-        let title = page.title.as_ref().unwrap_or(&section.title).render(&vals);
+        let title = page.title.as_ref().unwrap_or(&face.title).render(&vals);
         let mut screen = Screen::new(page.rows, title);
         let player = Player::new(self.player);
         let rates = self.catalog.rates(player, &section.name);
@@ -129,7 +151,7 @@ impl<'a> Artist<'a> {
         vals.set(Var::Query, query)
             .number(Var::Page, u32::from(number) + 1)
             .number(Var::Pages, u32::from(pages));
-        let title = self.catalog.settings.search_title.render(&vals);
+        let title = self.words().search_title.render(&vals);
         let mut screen = Screen::new(SEARCH_ROWS, title);
         for (slot, index) in (0..).zip(results(found, number)) {
             if let Some(item) = self.catalog.item(*index)
@@ -168,8 +190,8 @@ impl<'a> Artist<'a> {
             if let Some(section) = section.filter(|_| knob == Knob::Balance) {
                 vals.set(Var::Balance, self.balance(&section.currency));
             }
-            screen.icon(first + column, self.catalog.button(knob), vals)?;
+            screen.icon(first + column, self.button(knob), vals)?;
         }
-        screen.fill(first..screen.size(), self.catalog.button(Knob::Fill))
+        screen.fill(first..screen.size(), self.button(Knob::Fill))
     }
 }

@@ -6,9 +6,9 @@ use std::str::FromStr;
 use soulshale_plugin::abi::game_mode;
 use toml::{Table, Value};
 
-use super::{
-    Button, Click, Clicks, DEFAULT, Group, Help, Knob, Lore, Money, Msg, Problems, Settings, Sound,
-};
+use super::{Button, Click, Clicks, DEFAULT, Group, Knob, Money, Problems, Settings, Sound};
+use crate::lang::{Languages, Table as Translation};
+use crate::logic::language::PerLanguage;
 use crate::text::Template;
 
 /// The version of the file's layout.
@@ -18,7 +18,7 @@ const VERSION: i64 = 1;
 const OLD: &str = include_str!("../../defaults/config-0.1.toml");
 
 /// The file with its defaults.
-struct Reader<'p> {
+pub(super) struct Reader<'p> {
     user: Table,
     default: Table,
     old: Table,
@@ -37,7 +37,7 @@ pub fn find<'t>(table: &'t Table, path: &[&str]) -> Option<&'t Value> {
 impl Reader<'_> {
     /// The user's value when `read` takes it, else the default's. A value 0.1.x wrote and
     /// nobody changed gives way to the default.
-    fn get<T>(
+    pub(super) fn get<T>(
         &mut self,
         path: &[&str],
         want: &str,
@@ -48,13 +48,26 @@ impl Reader<'_> {
         {
             match read(value) {
                 Some(value) => return Some(value),
-                None => self.problems.push(format!(
-                    "config.toml: {} must be {want}; the default is used",
-                    path.join(".")
-                )),
+                None => {
+                    let problem = format!(
+                        "config.toml: {} must be {want}; the default is used",
+                        path.join(".")
+                    );
+                    // A text is read once for every language.
+                    if !self.problems.contains(&problem) {
+                        self.problems.push(problem);
+                    }
+                }
             }
         }
         find(&self.default, path).and_then(read)
+    }
+
+    /// Whether the owner changed this value from what any release wrote.
+    pub(super) fn changed(&self, path: &[&str]) -> bool {
+        find(&self.user, path).is_some_and(|value| {
+            find(&self.old, path) != Some(value) && find(&self.default, path) != Some(value)
+        })
     }
 
     fn bool(&mut self, path: &[&str]) -> bool {
@@ -62,12 +75,12 @@ impl Reader<'_> {
             .unwrap_or_default()
     }
 
-    fn string(&mut self, path: &[&str]) -> String {
+    pub(super) fn string(&mut self, path: &[&str]) -> String {
         self.get(path, "a text", |v| v.as_str().map(str::to_owned))
             .unwrap_or_default()
     }
 
-    fn strings(&mut self, path: &[&str]) -> Vec<String> {
+    pub(super) fn strings(&mut self, path: &[&str]) -> Vec<String> {
         self.get(path, "a list of texts", strings)
             .unwrap_or_default()
     }
@@ -85,10 +98,6 @@ impl Reader<'_> {
         self.get(path, want, |v| v.as_str()?.parse().ok())
     }
 
-    fn title(&mut self, path: &[&str]) -> Template {
-        Template::text(&self.string(path))
-    }
-
     fn click(&mut self, key: &str) -> Click {
         let want = "one of buy, sell, buy-one, buy-stack, sell-one, sell-stack, sell-all or none";
         self.parsed(&["clicks", key], want).unwrap_or_default()
@@ -99,33 +108,11 @@ impl Reader<'_> {
             .filter(|s| !s.id.is_empty())
     }
 
-    fn messages(&mut self, prefix: &str) -> Vec<Template> {
-        Msg::ALL
-            .iter()
-            .map(|&(message, key)| {
-                let text = self.string(&["messages", key]);
-                if text.is_empty() {
-                    Template::default()
-                } else if message.is_part() {
-                    Template::text(&text)
-                } else {
-                    Template::text(&format!("{prefix}{text}"))
-                }
-            })
-            .collect()
-    }
-
-    fn settings(&mut self) -> Settings {
-        let lore = Lore::ALL
-            .iter()
-            .map(|(_, key)| Template::lore(&self.strings(&["item-lore", key])))
-            .collect();
-        let prefix = self.string(&["messages", "prefix"]);
-        let messages = self.messages(&prefix);
-        let help = Help::ALL
-            .iter()
-            .map(|(_, key)| self.string(&["help", key]).into())
-            .collect();
+    fn settings(&mut self, languages: &[Translation]) -> Settings {
+        let mut words = languages.iter().map(|table| self.words(table));
+        // There is always English.
+        let english = words.next().unwrap_or_default();
+        let words = PerLanguage::new(english, words.collect());
         let sounds = self.bool(&["sounds", "enabled"]);
         let [trade_sound, refuse_sound, click_sound, page_sound] =
             ["trade", "refuse", "click", "page"].map(|key| self.sound(key).filter(|_| sounds));
@@ -142,8 +129,6 @@ impl Reader<'_> {
                 .parsed(&["currency"], currency)
                 .unwrap_or(Money::Economy(String::new())),
             money_format: self.string(&["currency-format", "economy"]).into(),
-            levels_format: self.string(&["currency-format", "levels"]).into(),
-            item_format: self.string(&["currency-format", "item"]).into(),
             blocked_gamemodes: self.game_modes(),
             disabled_worlds: self
                 .strings(&["disabled-worlds"])
@@ -158,39 +143,35 @@ impl Reader<'_> {
             clicks,
             discounts: self.groups("discounts", "soulshop.discount.", 100.0),
             multipliers: self.groups("sell-multipliers", "soulshop.multiplier.", 1000.0),
-            menu_title: self.title(&["main-menu", "title"]),
             menu_rows: self.int(&["main-menu", "rows"], 1, 6).unwrap_or(6),
-            sell_gui_title: self.title(&["sell-gui", "title"]),
             sell_gui_rows: self.int(&["sell-gui", "rows"], 1, 6).unwrap_or(6),
-            buy_title: self.title(&["screens", "buy"]),
-            sell_title: self.title(&["screens", "sell"]),
-            search_title: self.title(&["screens", "search"]),
             trade_sound,
             refuse_sound,
             click_sound,
             page_sound,
-            prefix: Template::text(&prefix),
-            help,
-            lore,
-            messages,
+            words,
         }
     }
 
-    fn buttons(&mut self) -> Vec<Button> {
+    fn buttons(&mut self, languages: &[Translation]) -> Vec<Button> {
         Knob::ALL
             .iter()
-            .map(|(_, key)| {
-                let name = self.string(&["buttons", key, "name"]);
-                Button {
-                    slot: self.int(&["buttons", key, "slot"], 0, 8).unwrap_or(0),
-                    material: self.string(&["buttons", key, "material"]),
-                    name: if name.is_empty() {
-                        Template::default()
-                    } else {
-                        Template::name(&name)
-                    },
-                    lore: Template::lore(&self.strings(&["buttons", key, "lore"])),
-                }
+            .map(|(_, key)| Button {
+                slot: self.int(&["buttons", key, "slot"], 0, 8).unwrap_or(0),
+                material: self.string(&["buttons", key, "material"]),
+                texts: languages
+                    .iter()
+                    .map(|table| {
+                        let name = self.phrase(table, &["buttons", key, "name"]);
+                        let lore = self.phrases(table, &["buttons", key, "lore"]);
+                        let name = if name.is_empty() {
+                            Template::default()
+                        } else {
+                            Template::name(&name)
+                        };
+                        (name, Template::lore(&lore))
+                    })
+                    .collect(),
             })
             .collect()
     }
@@ -288,8 +269,9 @@ pub fn unusable(text: &str) -> Option<String> {
     (!known).then(|| "config.toml: currency is no currency".to_owned())
 }
 
-/// Reads the file; a file that is no TOML gives the defaults and a problem.
-pub fn read(text: &str, problems: &mut Problems) -> (Settings, Vec<Button>) {
+/// Reads the file; a file that is no TOML gives the defaults and a problem. Texts left as
+/// shipped are read from `languages`.
+pub fn read(text: &str, languages: &Languages, problems: &mut Problems) -> (Settings, Vec<Button>) {
     let user = text.parse::<Table>().unwrap_or_else(|e| {
         problems.push(format!(
             "config.toml cannot be read, the defaults are used: {}",
@@ -304,8 +286,8 @@ pub fn read(text: &str, problems: &mut Problems) -> (Settings, Vec<Button>) {
         problems,
     };
     let _: Option<i64> = r.int(&["config-version"], VERSION, VERSION);
-    let settings = r.settings();
-    let buttons = r.buttons();
+    let settings = r.settings(languages.tables());
+    let buttons = r.buttons(languages.tables());
     unknown_keys(&r.user, &r.default, "", r.problems);
     (settings, buttons)
 }

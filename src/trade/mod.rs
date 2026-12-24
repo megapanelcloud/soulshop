@@ -34,7 +34,7 @@ pub enum Pick {
 
 /// Sends a message, if it is switched on.
 pub fn say(catalog: &Catalog, player: Uuid, message: Msg, vals: &Vals<'_>) {
-    if let Some(text) = catalog.settings.message(message) {
+    if let Some(text) = catalog.words(player).message(message) {
         // A player who left meanwhile needs no message.
         let _ = Player::new(player).send(text.render(vals));
     }

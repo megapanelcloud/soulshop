@@ -51,6 +51,7 @@ python3 scripts/third-party-licenses.py
 | `config/`, `shopfile/` | Read `config.toml` and the shop files |
 | `catalog/` | The finished shop: items, pages, sections. Replaced as a whole on a reload |
 | `commands/` | One file per command |
+| `lang.rs`, `../lang/` | The texts per language, behind `config.toml` and the shipped sections |
 | `menus/`, `events/` | Screens, and what the player does in them |
 | `trade/` | Buying, selling, the sell screen |
 | `currency.rs`, `inventory.rs` | Money, and reading and writing slots |
@@ -59,6 +60,12 @@ python3 scripts/third-party-licenses.py
 | `core.rs` | Shared state, saving and reloading |
 
 The rules for changes are in [AGENTS.md](../AGENTS.md).
+
+## Languages
+
+A text is, in this order: what the owner changed in `config.toml` or a shipped section, the player's
+`lang/<code>.json`, `en_us.json`, the shipped file. The files are compiled into one set of texts per
+language when the shop is read; a player's language is the locale their client reports.
 
 ## Rules that keep it cheap
 

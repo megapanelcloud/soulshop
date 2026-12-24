@@ -7,7 +7,7 @@ use soulshale_plugin::{
 
 use super::{Node, literal};
 use crate::catalog::Catalog;
-use crate::config::{Help, Msg};
+use crate::config::{Help, Msg, Words};
 use crate::text::Vals;
 use crate::trade;
 
@@ -60,23 +60,24 @@ pub fn help(name: &str) -> Node {
     })
 }
 
-fn line(catalog: &Catalog, usage: &str, typed: &str, about: Help) -> Component {
-    let settings = &catalog.settings;
+fn line(words: &Words, usage: &str, typed: &str, about: Help) -> Component {
+    let usage = words.usage(about).unwrap_or(usage);
     let accent = TextColor::parse(ACCENT).unwrap_or(TextColor::AQUA);
     Component::text("  ")
         .append(Component::text(usage).color(accent))
         .append(Component::text("  "))
-        .append(Component::text(settings.help(about)).color(TextColor::GRAY))
+        .append(Component::text(words.help(about)).color(TextColor::GRAY))
         .click(ClickEvent::SuggestCommand(typed.to_owned()))
         .hover(HoverEvent::text(
-            Component::text(settings.help(Help::Click)).color(TextColor::GRAY),
+            Component::text(words.help(Help::Click)).color(TextColor::GRAY),
         ))
 }
 
 pub fn send(catalog: &Catalog, inv: &Invocation<'_>) {
     let Sender::Player(uuid) = inv.sender() else {
         for (usage, _, _, about) in LINES {
-            soulshale_plugin::info!("{usage}: {}", catalog.settings.help(about));
+            let english = catalog.settings.words.get(0);
+            soulshale_plugin::info!("{usage}: {}", english.help(about));
         }
         return;
     };
@@ -85,7 +86,7 @@ pub fn send(catalog: &Catalog, inv: &Invocation<'_>) {
     for (usage, typed, node, about) in LINES {
         if player.has_permission(node).unwrap_or(false) {
             // The player may have left meanwhile.
-            let _ = player.send(Text::from(line(catalog, usage, typed, about)));
+            let _ = player.send(Text::from(line(catalog.words(uuid), usage, typed, about)));
         }
     }
 }

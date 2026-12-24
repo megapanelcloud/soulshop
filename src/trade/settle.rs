@@ -122,7 +122,8 @@ pub fn settle(
             });
             continue;
         }
-        totals.push(currency.text(total, &catalog.settings));
+        let words = catalog.words(selling.player);
+        totals.push(currency.text(total, &catalog.settings, words));
         for s in &sales {
             Deal {
                 player: selling.player,

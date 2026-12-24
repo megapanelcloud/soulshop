@@ -5,6 +5,7 @@ pub mod arbitrage;
 pub mod commands;
 pub mod duration;
 pub mod edit;
+pub mod language;
 pub mod market;
 pub mod markup;
 pub mod outlook;

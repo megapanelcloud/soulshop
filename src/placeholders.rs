@@ -53,6 +53,7 @@ fn resolve(core: &Core, player: Option<Uuid>, params: &str) -> Option<String> {
     let unit = catalog.unit(item, rates(section));
     let currency = &section.currency;
     let who = player.map_or(0, |p| p.to_u128());
+    let words = player.map_or_else(|| catalog.settings.words.get(0), |p| catalog.words(p));
     let price = |side: Side| {
         let price = match side {
             Side::Buy => unit.buy,
@@ -71,9 +72,11 @@ fn resolve(core: &Core, player: Option<Uuid>, params: &str) -> Option<String> {
     };
     Some(match what {
         "buyprice" if item.buy > 0.0 => {
-            currency.text(currency.cost(price(Side::Buy)), &catalog.settings)
+            currency.text(currency.cost(price(Side::Buy)), &catalog.settings, words)
         }
-        "sellprice" if item.sell > 0.0 => currency.text(price(Side::Sell), &catalog.settings),
+        "sellprice" if item.sell > 0.0 => {
+            currency.text(price(Side::Sell), &catalog.settings, words)
+        }
         "buyprice-raw" if item.buy > 0.0 => currency.cost(price(Side::Buy)).to_string(),
         "sellprice-raw" if item.sell > 0.0 => price(Side::Sell).to_string(),
         "buyprice" | "sellprice" | "buyprice-raw" | "sellprice-raw" => "-".to_owned(),

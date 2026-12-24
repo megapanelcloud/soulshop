@@ -13,7 +13,7 @@ use crate::core::{Core, Taken, now};
 use crate::currency::Paid;
 use crate::inventory::{self, Contents, Mask};
 use crate::logic::amounts::affordable;
-use crate::logic::duration::time_left;
+use crate::logic::duration::time_left_in;
 use crate::logic::market::{Side, Ticket};
 use crate::logic::markup::uuid_text;
 use crate::logic::price::Unit;
@@ -73,7 +73,10 @@ pub fn sold_out(core: &Core, catalog: &Catalog, player: Uuid, item: &Item) {
     });
     let message = match until {
         Some(seconds) => {
-            vals.set(Var::Restock, time_left(seconds));
+            vals.set(
+                Var::Restock,
+                time_left_in(seconds, &catalog.words(player).units),
+            );
             Msg::SoldOutUntil
         }
         None => Msg::SoldOut,
@@ -82,13 +85,13 @@ pub fn sold_out(core: &Core, catalog: &Catalog, player: Uuid, item: &Item) {
 }
 
 /// Tells a player why a payment did not work.
-pub fn unpaid(catalog: &Catalog, player: Uuid, paid: Paid, vals: &mut Vals<'_>) {
+pub fn unpaid<'a>(catalog: &'a Catalog, player: Uuid, paid: Paid, vals: &mut Vals<'a>) {
     let message = match paid {
         Paid::Done => return,
         Paid::TooPoor => Msg::NoMoney,
         Paid::NoEconomy => Msg::NoEconomy,
         Paid::Refused(why) => {
-            vals.set(Var::Reason, why);
+            vals.set(Var::Reason, catalog.words(player).reason(why));
             Msg::Refused
         }
     };
@@ -216,13 +219,19 @@ fn fill(
     } = order;
     let currency = &section.currency;
     let mut total = currency.cost(unit.buy * factor * f64::from(n));
-    vals.set(Var::Total, currency.text(total, &catalog.settings));
+    vals.set(
+        Var::Total,
+        currency.text(total, &catalog.settings, catalog.words(player)),
+    );
     match currency.charge(ctx, player, total) {
         Ok(Paid::Done) => {}
         Ok(why) => {
             order.undo(core, catalog);
             let has = currency.balance(ctx, player)?.unwrap_or(0.0);
-            vals.set(Var::Balance, currency.text(has, &catalog.settings));
+            vals.set(
+                Var::Balance,
+                currency.text(has, &catalog.settings, catalog.words(player)),
+            );
             unpaid(catalog, player, why, &mut vals);
             return Ok(false);
         }
@@ -251,7 +260,10 @@ fn fill(
                 refund(back);
                 total -= back;
                 n -= missing;
-                vals.set(Var::Total, currency.text(total, &catalog.settings));
+                vals.set(
+                    Var::Total,
+                    currency.text(total, &catalog.settings, catalog.words(player)),
+                );
             }
             Err(e) => {
                 order.undo(core, catalog);

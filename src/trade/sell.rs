@@ -92,8 +92,8 @@ const DETAILS: usize = 4;
 
 /// Names what was sold, in one line below the sum.
 fn say_details(catalog: &Catalog, player: Uuid, sold: &Sold) {
-    let settings = &catalog.settings;
-    let Some(entry) = settings.message(Msg::SoldDetail) else {
+    let words = catalog.words(player);
+    let Some(entry) = words.message(Msg::SoldDetail) else {
         return;
     };
     let mut line = String::from("[\"  \"");
@@ -113,7 +113,7 @@ fn say_details(catalog: &Catalog, player: Uuid, sold: &Sold) {
         entry.write(&mut line, &vals);
     }
     let rest = sold.lines.len().saturating_sub(DETAILS);
-    if let Some(more) = settings.message(Msg::SoldMore)
+    if let Some(more) = words.message(Msg::SoldMore)
         && rest > 0
     {
         line.push_str(",\" \",");

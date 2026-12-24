@@ -2,15 +2,18 @@
 //! that knows the defaults.
 
 mod read;
+mod words;
 
 #[cfg(test)]
 mod tests;
 
 use std::str::FromStr;
 
+use crate::logic::language::PerLanguage;
 use crate::text::Template;
 
 pub use read::{economyshopgui_placeholders, read, superseded, unusable};
+pub use words::Words;
 
 /// The `config.toml` written on the first start.
 pub const DEFAULT: &str = include_str!("../../config.toml");
@@ -121,8 +124,8 @@ impl FromStr for Sound {
 pub struct Button {
     pub slot: u8,
     pub material: String,
-    pub name: Template,
-    pub lore: Template,
+    /// Name and lore per language, English first.
+    pub texts: Vec<(Template, Template)>,
 }
 
 /// A group's percentages or multipliers.
@@ -258,13 +261,22 @@ keyed! {
     }
 }
 
+keyed! {
+    /// Why an economy plugin refused a payment.
+    Reason {
+        Funds = "funds",
+        Account = "account",
+        Amount = "amount",
+        Limit = "limit",
+        Failed = "failed",
+    }
+}
+
 /// The settings that need no server to be read.
 #[derive(Debug)]
 pub struct Settings {
     pub money: Money,
     pub money_format: Box<str>,
-    pub levels_format: Box<str>,
-    pub item_format: Box<str>,
     /// Bits `1 << game mode`.
     pub blocked_gamemodes: u32,
     pub disabled_worlds: Vec<Box<str>>,
@@ -276,37 +288,12 @@ pub struct Settings {
     pub clicks: Clicks,
     pub discounts: Vec<Group>,
     pub multipliers: Vec<Group>,
-    pub menu_title: Template,
     pub menu_rows: u8,
-    pub sell_gui_title: Template,
     pub sell_gui_rows: u8,
-    pub buy_title: Template,
-    pub sell_title: Template,
-    pub search_title: Template,
     pub trade_sound: Option<Sound>,
     pub refuse_sound: Option<Sound>,
     pub click_sound: Option<Sound>,
     pub page_sound: Option<Sound>,
-    /// Stands before every message.
-    pub prefix: Template,
-    pub(super) help: Vec<Box<str>>,
-    pub(super) lore: Vec<Template>,
-    pub(super) messages: Vec<Template>,
-}
-
-impl Settings {
-    pub fn lore(&self, group: Lore) -> Option<&Template> {
-        self.lore.get(group as usize).filter(|t| !t.is_empty())
-    }
-
-    pub fn help(&self, line: Help) -> &str {
-        self.help.get(line as usize).map_or("", |h| h)
-    }
-
-    /// A message; `None` when it is switched off.
-    pub fn message(&self, message: Msg) -> Option<&Template> {
-        self.messages
-            .get(message as usize)
-            .filter(|t| !t.is_empty())
-    }
+    /// Every text, per language.
+    pub words: PerLanguage<Words>,
 }
