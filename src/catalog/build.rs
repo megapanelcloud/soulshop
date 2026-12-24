@@ -71,6 +71,7 @@ pub fn build(sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
     } = b;
     Ok(Catalog {
         settings,
+        money: default,
         buttons,
         names,
         sections: sections.into(),
@@ -145,7 +146,6 @@ fn places(sections: &mut [Section], rows: u8, problems: &mut Problems) {
 }
 
 const HIDDEN: u8 = u8::MAX;
-
 const NEXT: u8 = u8::MAX - 1;
 
 struct Builder<'a> {
@@ -289,7 +289,7 @@ impl Builder<'_> {
         }
         Some(Section {
             node: format!("soulshop.shop.{}", raw.name.to_ascii_lowercase()).into(),
-            plain_title: markup::strip(&raw.title).into(),
+            plain_title: markup::without_pages(&markup::strip(&raw.title)).into(),
             title: Template::text(&raw.title),
             icon,
             slot: Some(if raw.hidden {

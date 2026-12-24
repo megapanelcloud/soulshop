@@ -7,17 +7,21 @@ use soulshale_plugin::abi::game_mode;
 use toml::{Table, Value};
 
 use super::{
-    Button, Click, Clicks, DEFAULT, Group, Knob, Lore, Money, Msg, Problems, Settings, Sound,
+    Button, Click, Clicks, DEFAULT, Group, Help, Knob, Lore, Money, Msg, Problems, Settings, Sound,
 };
 use crate::text::Template;
 
 /// The version of the file's layout.
 const VERSION: i64 = 1;
 
+/// The `config.toml` of 0.1.x, to tell the values its owner never changed.
+const OLD: &str = include_str!("../../defaults/config-0.1.toml");
+
 /// The file with its defaults.
 struct Reader<'p> {
     user: Table,
     default: Table,
+    old: Table,
     problems: &'p mut Problems,
 }
 
@@ -31,14 +35,17 @@ pub fn find<'t>(table: &'t Table, path: &[&str]) -> Option<&'t Value> {
 }
 
 impl Reader<'_> {
-    /// The user's value when `read` takes it, else the default's.
+    /// The user's value when `read` takes it, else the default's. A value 0.1.x wrote and
+    /// nobody changed gives way to the default.
     fn get<T>(
         &mut self,
         path: &[&str],
         want: &str,
         read: impl Fn(&Value) -> Option<T>,
     ) -> Option<T> {
-        if let Some(value) = find(&self.user, path) {
+        if let Some(value) = find(&self.user, path)
+            && find(&self.old, path) != Some(value)
+        {
             match read(value) {
                 Some(value) => return Some(value),
                 None => self.problems.push(format!(
@@ -92,22 +99,36 @@ impl Reader<'_> {
             .filter(|s| !s.id.is_empty())
     }
 
+    fn messages(&mut self, prefix: &str) -> Vec<Template> {
+        Msg::ALL
+            .iter()
+            .map(|&(message, key)| {
+                let text = self.string(&["messages", key]);
+                if text.is_empty() {
+                    Template::default()
+                } else if message.is_part() {
+                    Template::text(&text)
+                } else {
+                    Template::text(&format!("{prefix}{text}"))
+                }
+            })
+            .collect()
+    }
+
     fn settings(&mut self) -> Settings {
         let lore = Lore::ALL
             .iter()
             .map(|(_, key)| Template::lore(&self.strings(&["item-lore", key])))
             .collect();
-        let messages = Msg::ALL
+        let prefix = self.string(&["messages", "prefix"]);
+        let messages = self.messages(&prefix);
+        let help = Help::ALL
             .iter()
-            .map(|(_, key)| {
-                let text = self.string(&["messages", key]);
-                if text.is_empty() {
-                    Template::default()
-                } else {
-                    Template::text(&text)
-                }
-            })
+            .map(|(_, key)| self.string(&["help", key]).into())
             .collect();
+        let sounds = self.bool(&["sounds", "enabled"]);
+        let [trade_sound, refuse_sound, click_sound, page_sound] =
+            ["trade", "refuse", "click", "page"].map(|key| self.sound(key).filter(|_| sounds));
         let clicks = Clicks {
             left: self.click("left"),
             right: self.click("right"),
@@ -144,9 +165,12 @@ impl Reader<'_> {
             buy_title: self.title(&["screens", "buy"]),
             sell_title: self.title(&["screens", "sell"]),
             search_title: self.title(&["screens", "search"]),
-            trade_sound: self.sound("trade"),
-            refuse_sound: self.sound("refuse"),
-            click_sound: self.sound("click"),
+            trade_sound,
+            refuse_sound,
+            click_sound,
+            page_sound,
+            prefix: Template::text(&prefix),
+            help,
             lore,
             messages,
         }
@@ -276,6 +300,7 @@ pub fn read(text: &str, problems: &mut Problems) -> (Settings, Vec<Button>) {
     let mut r = Reader {
         user,
         default: DEFAULT.parse().unwrap_or_default(),
+        old: OLD.parse().unwrap_or_default(),
         problems,
     };
     let _: Option<i64> = r.int(&["config-version"], VERSION, VERSION);
@@ -283,6 +308,23 @@ pub fn read(text: &str, problems: &mut Problems) -> (Settings, Vec<Button>) {
     let buttons = r.buttons();
     unknown_keys(&r.user, &r.default, "", r.problems);
     (settings, buttons)
+}
+
+/// How many values of the file are still the ones 0.1.x wrote, so the new default counts.
+pub fn superseded(text: &str) -> usize {
+    fn count(user: &Table, old: &Table, new: &Table) -> usize {
+        user.iter()
+            .map(|(key, value)| match (value, old.get(key), new.get(key)) {
+                (Value::Table(user), Some(Value::Table(old)), Some(Value::Table(new))) => {
+                    count(user, old, new)
+                }
+                (value, Some(old), Some(new)) => usize::from(value == old && value != new),
+                _ => 0,
+            })
+            .sum()
+    }
+    let parse = |text: &str| text.parse::<Table>().unwrap_or_default();
+    count(&parse(text), &parse(OLD), &parse(DEFAULT))
 }
 
 /// Whether `economyshopgui-placeholders` is on; read once, when the plugin loads.

@@ -17,6 +17,7 @@ use crate::config::{Msg, Sound};
 use crate::text::Vals;
 
 pub use buy::{buy, most_to_buy};
+pub use lines::counts;
 pub use sell::{most_to_sell, sell};
 pub use sellgui::{give_back, sell_container};
 

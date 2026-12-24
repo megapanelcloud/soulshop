@@ -1,7 +1,7 @@
 # The section "Workstations and tools" in the main menu. Its items are in shops/Tools.yml.
 enable: true
 slot: 23
-title: '<dark_gray>Workstations and tools (%page%/%pages%)'
+title: '<dark_gray>Workstations and tools'
 item:
   material: ender_chest
   displayname: '<blue>Workstations and tools'

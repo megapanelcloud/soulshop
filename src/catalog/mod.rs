@@ -166,6 +166,8 @@ pub struct Section {
 #[derive(Debug)]
 pub struct Catalog {
     pub settings: Settings,
+    /// What shops trade in unless they say otherwise.
+    pub money: Currency,
     buttons: Vec<Option<(u8, Icon)>>,
     /// The server's items by name.
     pub names: Names,
@@ -192,6 +194,10 @@ impl Catalog {
         let (settings, _) = config::read("", &mut Vec::new());
         Catalog {
             settings,
+            money: Currency {
+                kind: Kind::Economy("".into()),
+                name: "".into(),
+            },
             buttons: Vec::new(),
             names: Names::default(),
             sections: Box::default(),

@@ -2,6 +2,38 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-24
+
+Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0). Prices, buying and
+selling work as before.
+
+### Added
+
+- Close buttons on every shop screen, a help book in the main menu, locked and empty entries that
+  explain themselves
+- The confirm button says why a trade would not go as set: money, room, nothing to sell, limits
+- `/soulshop` and `/shop help`: a clickable list of commands
+- A second line after selling several kinds of items names them
+- `messages.prefix`, `[help]`, `sounds.enabled`, `sounds.page` and the buttons `close`, `info`,
+  `locked` and `empty` in `config.toml`
+
+### Changed
+
+- New texts, colours and tooltips. Buttons have fixed places: previous 0, back 3, close 4,
+  balance 5, next 8 (column in the last row). The confirm button moved up one row.
+- A click sound and a page sound are on by default; refusals and trades sound as before
+- New shop files have pages only as high as their items, and page numbers only where there are pages
+
+### Upgrading
+
+- Your `config.toml`, `sections/` and `shops/` keep working and are not rewritten.
+- A value in `config.toml` that is still exactly the one 0.1.x wrote now takes the new default,
+  so untouched texts and buttons get the new look; the server's log says how many. What you
+  changed stays. To keep an old value, change it in any way, for example by adding a space to a
+  text.
+- Your own messages now start with the prefix too. Set `messages.prefix = ""` if they have one.
+- Section and shop files you already have keep their titles and page heights.
+
 ## [0.1.2] - 2026-12-23
 
 ### Changed

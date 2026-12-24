@@ -4,6 +4,7 @@
 
 mod edit;
 mod give;
+mod help;
 mod reload;
 mod sell;
 mod shop;
@@ -18,6 +19,7 @@ use soulshale_plugin::{
 
 use self::edit::edit;
 use self::give::give;
+use self::help::help;
 use self::reload::reload;
 use self::sell::{sell_all, sell_gui};
 use self::shop::shop;
@@ -26,6 +28,7 @@ use crate::catalog::Catalog;
 use crate::core::{Core, on_player};
 use crate::logic::markup::quote;
 use crate::menus;
+use crate::text::Vals;
 use crate::trade;
 
 pub type Node = Command<SoulShop, Concurrent>;
@@ -65,6 +68,11 @@ pub fn register(load: &mut Load<SoulShop, Concurrent>) -> Result<()> {
     load.command(edit("editshop"))?;
     load.command(
         Node::literal("soulshop")
+            .executes(|this, _, inv| {
+                help::send(&this.core.catalog(), inv);
+                Ok(1)
+            })
+            .then(help("help"))
             .then(reload("reload"))
             .then(give("give"))
             .then(edit("edit")),
@@ -156,11 +164,20 @@ impl Reply {
         })
     }
 
-    fn say(self, good: bool, text: &str) {
+    fn say(self, catalog: &Catalog, good: bool, text: &str) {
         match self.0 {
             Some(player) => {
-                let color = if good { "green" } else { "red" };
-                let json = format!("{{\"text\":{},\"color\":\"{color}\"}}", quote(text));
+                let color = if good { "gray" } else { "#ff6b6b" };
+                let mut json = String::from("[\"\",");
+                let prefix = &catalog.settings.prefix;
+                if !prefix.is_empty() {
+                    prefix.write(&mut json, &Vals::new(player));
+                    json.push(',');
+                }
+                json.push_str(&format!(
+                    "{{\"text\":{},\"color\":\"{color}\"}}]",
+                    quote(text)
+                ));
                 let _ = Player::new(player).send(Text::json(json));
             }
             None if good => soulshale_plugin::info!("{text}"),
@@ -183,16 +200,17 @@ pub fn change(
                 soulshale_plugin::warn!("{problem}");
             }
             close_all(&core);
-            reply.say(true, &done);
+            let catalog = core.catalog();
+            reply.say(&catalog, true, &done);
             if let Some(first) = problems.first() {
                 let more = match problems.len() {
                     1 => String::new(),
                     n => format!(" (and {} more, see the server's log)", n - 1),
                 };
-                reply.say(false, &format!("{first}{more}"));
+                reply.say(&catalog, false, &format!("{first}{more}"));
             }
         }
-        Err(e) => reply.say(false, &e.to_string()),
+        Err(e) => reply.say(&core.catalog(), false, &e.to_string()),
     })
     .map(drop)
 }

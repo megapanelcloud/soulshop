@@ -6,5 +6,6 @@ pub mod duration;
 pub mod edit;
 pub mod market;
 pub mod markup;
+pub mod outlook;
 pub mod price;
 pub mod slots;

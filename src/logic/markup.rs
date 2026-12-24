@@ -141,6 +141,16 @@ pub fn is_tag(tag: &str) -> bool {
         && !tag.contains(['<', ' '])
 }
 
+/// A section's title without its page count, as `Blocks (%page%/%pages%)` has one.
+pub fn without_pages(title: &str) -> String {
+    let title = title
+        .replace("(%page%/%pages%)", "")
+        .replace("%page%/%pages%", "")
+        .replace("%page%", "")
+        .replace("%pages%", "");
+    title.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Appends `value` as the inside of a JSON string, which reads as SNBT too.
 pub fn escape(value: &str, out: &mut String) {
     for c in value.chars() {
@@ -233,6 +243,12 @@ mod tests {
     fn plain_text_is_stripped() {
         assert_eq!(strip("&a<bold>Stone</bold> &#ff8800Bricks"), "Stone Bricks");
         assert_eq!(strip("1 < 2 & 3 > 2"), "1 < 2 & 3 > 2");
+    }
+
+    #[test]
+    fn section_names_have_no_page_count() {
+        assert_eq!(without_pages("Blocks (%page%/%pages%)"), "Blocks");
+        assert_eq!(without_pages("Ores and minerals"), "Ores and minerals");
     }
 
     #[test]

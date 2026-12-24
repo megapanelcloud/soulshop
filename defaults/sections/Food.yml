@@ -1,7 +1,7 @@
 # The section "Food" in the main menu. Its items are in shops/Food.yml.
 enable: true
 slot: 15
-title: '<dark_gray>Food (%page%/%pages%)'
+title: '<dark_gray>Food'
 item:
   material: cooked_beef
   displayname: '<red>Food'

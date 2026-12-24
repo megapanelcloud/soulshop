@@ -10,7 +10,7 @@ use std::str::FromStr;
 
 use crate::text::Template;
 
-pub use read::{economyshopgui_placeholders, read, unusable};
+pub use read::{economyshopgui_placeholders, read, superseded, unusable};
 
 /// The `config.toml` written on the first start.
 pub const DEFAULT: &str = include_str!("../../config.toml");
@@ -165,6 +165,7 @@ keyed! {
         Fill = "fill",
         Previous = "previous",
         Back = "back",
+        Close = "close",
         Balance = "balance",
         Next = "next",
         Add = "add",
@@ -172,6 +173,9 @@ keyed! {
         Max = "max",
         ConfirmBuy = "confirm-buy",
         ConfirmSell = "confirm-sell",
+        Info = "info",
+        Locked = "locked",
+        Empty = "empty",
     }
 }
 
@@ -187,6 +191,11 @@ keyed! {
         Restock = "restock",
         ClickBuy = "click-buy",
         ClickSell = "click-sell",
+        NoMoney = "no-money",
+        NoRoom = "no-room",
+        NoneHeld = "none-held",
+        OnlySome = "only-some",
+        SoldOut = "sold-out",
     }
 }
 
@@ -196,6 +205,8 @@ keyed! {
         Bought = "bought",
         Sold = "sold",
         SoldMany = "sold-many",
+        SoldDetail = "sold-detail",
+        SoldMore = "sold-more",
         NoMoney = "no-money",
         NoRoom = "no-room",
         NothingToSell = "nothing-to-sell",
@@ -218,6 +229,31 @@ keyed! {
         TooMuch = "too-much",
         Cancelled = "cancelled",
         Reloaded = "reloaded",
+        HelpTitle = "help-title",
+    }
+}
+
+impl Msg {
+    /// Whether it is a part of a message, which has no prefix of its own.
+    pub fn is_part(self) -> bool {
+        matches!(self, Msg::SoldDetail | Msg::SoldMore)
+    }
+}
+
+keyed! {
+    /// The words of the help lines, as plain text.
+    Help {
+        Click = "click",
+        Shop = "shop",
+        Section = "section",
+        Search = "search",
+        SellGui = "sellgui",
+        SellAll = "sellall",
+        Hand = "hand",
+        Item = "item",
+        Give = "give",
+        Edit = "edit",
+        Reload = "reload",
     }
 }
 
@@ -249,6 +285,10 @@ pub struct Settings {
     pub trade_sound: Option<Sound>,
     pub refuse_sound: Option<Sound>,
     pub click_sound: Option<Sound>,
+    pub page_sound: Option<Sound>,
+    /// Stands before every message.
+    pub prefix: Template,
+    pub(super) help: Vec<Box<str>>,
     pub(super) lore: Vec<Template>,
     pub(super) messages: Vec<Template>,
 }
@@ -256,6 +296,10 @@ pub struct Settings {
 impl Settings {
     pub fn lore(&self, group: Lore) -> Option<&Template> {
         self.lore.get(group as usize).filter(|t| !t.is_empty())
+    }
+
+    pub fn help(&self, line: Help) -> &str {
+        self.help.get(line as usize).map_or("", |h| h)
     }
 
     /// A message; `None` when it is switched off.

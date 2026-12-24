@@ -66,7 +66,7 @@ title = "<dark_gray>Shop"
 rows = 4
 
 [sell-gui]
-title = "<dark_gray>Put in what you want to sell"
+title = "<dark_gray>Sell: close to get paid"
 rows = 6
 
 [screens]
@@ -74,100 +74,179 @@ buy = "<dark_gray>Buy %item%"
 sell = "<dark_gray>Sell %item%"
 search = "<dark_gray>Search: %query%"
 
-# Buttons. "slot" counts from 0; the ones of a page sit in its last row, 0 to 8.
+# Buttons. "slot" counts from 0 and names the column (0 to 8) in the last row; "info" sits in
+# the top row of the main menu. material = "air" switches a button off.
 [buttons.fill]
 material = "gray_stained_glass_pane"
 
 [buttons.previous]
 slot = 0
 material = "arrow"
-name = "<yellow>Previous page"
-lore = ["<gray>Page %page% of %pages%"]
+name = "<white>Previous page"
+lore = ["<gray>Page %page% of %pages%", "", "<#5ec8ff>Click <gray>to turn back"]
 
 [buttons.back]
+slot = 3
+material = "oak_door"
+name = "<white>Back"
+lore = ["<#5ec8ff>Click <gray>to go back"]
+
+[buttons.close]
 slot = 4
 material = "barrier"
-name = "<red>Back"
-lore = []
+name = "<#ff6b6b>Close"
+lore = ["<#5ec8ff>Click <gray>to leave the shop"]
 
 [buttons.balance]
-slot = 3
+slot = 5
 material = "gold_ingot"
-name = "<gold>Balance"
-lore = ["<gray>%balance%"]
+name = "<gold>Your balance"
+lore = ["<white>%balance%"]
 
 [buttons.next]
 slot = 8
 material = "arrow"
-name = "<yellow>Next page"
-lore = ["<gray>Page %page% of %pages%"]
+name = "<white>Next page"
+lore = ["<gray>Page %page% of %pages%", "", "<#5ec8ff>Click <gray>to turn forward"]
+
+# The help at the top of the main menu.
+[buttons.info]
+slot = 4
+material = "book"
+name = "<#5ec8ff>Shop"
+lore = [
+    "<gray>Your balance: <white>%balance%",
+    "",
+    "<#5ec8ff>Click <gray>a category to open it",
+    "<gray>Find an item: <white>/shop search diamond",
+]
+
+# A category the player may not open (hide-forbidden-sections = true hides it instead).
+[buttons.locked]
+material = "gray_dye"
+name = "<#ff6b6b>%section%"
+lore = ["<gray>You may not open this category."]
+
+# A screen with nothing on it for this player.
+[buttons.empty]
+material = "paper"
+name = "<white>Nothing here"
+lore = ["<gray>There is nothing for you to buy or sell here."]
 
 [buttons.add]
 material = "lime_stained_glass_pane"
 name = "<green>+%amount%"
-lore = []
+lore = ["<#5ec8ff>Click <gray>to add"]
 
 [buttons.remove]
 material = "red_stained_glass_pane"
-name = "<red>-%amount%"
-lore = []
+name = "<#ff6b6b>-%amount%"
+lore = ["<#5ec8ff>Click <gray>to take away"]
 
 [buttons.max]
 material = "hopper"
-name = "<aqua>As many as possible"
-lore = []
+name = "<white>Largest amount"
+lore = ["<#5ec8ff>Click <gray>to set the most you can trade"]
 
 [buttons.confirm-buy]
 material = "lime_concrete"
-name = "<green>Buy %amount%"
-lore = ["<gray>Price: <white>%total%", "<gray>Balance: <white>%balance%"]
+name = "<green>Buy %amount% × %item%"
+lore = [
+    "<gray>Price: <white>%total%",
+    "<gray>Your balance: <white>%balance%",
+    "",
+    "<#5ec8ff>Click <gray>to buy",
+]
 
 [buttons.confirm-sell]
-material = "red_concrete"
-name = "<gold>Sell %amount%"
-lore = ["<gray>You get: <white>%total%", "<gray>Balance: <white>%balance%"]
+material = "orange_concrete"
+name = "<gold>Sell %amount% × %item%"
+lore = [
+    "<gray>You get: <white>%total%",
+    "<gray>Your balance: <white>%balance%",
+    "",
+    "<#5ec8ff>Click <gray>to sell",
+]
 
 # Lines below an item, each group only where it applies.
 [item-lore]
 buy = ["", "<gray>Buy: <green>%buy%"]
-sell = ["<gray>Sell: <red>%sell%"]
+sell = ["<gray>Sell: <gold>%sell%"]
 discount = ["<gray>Your discount: <green>%discount%%"]
 stock = ["<gray>In stock: <white>%stock%"]
 buy-left = ["<gray>You can still buy: <white>%buy-left%"]
 sell-left = ["<gray>You can still sell: <white>%sell-left%"]
 restock = ["<gray>Starts again in <white>%restock%"]
-click-buy = ["", "<yellow>Left click <gray>to buy"]
-click-sell = ["<yellow>Right click <gray>to sell, with shift all"]
+# These describe what [clicks] does: change them when you change the clicks.
+click-buy = [
+    "",
+    "<#5ec8ff>Left click <gray>to buy",
+    "<#5ec8ff>Shift + left click <gray>to buy a stack",
+]
+click-sell = [
+    "<#5ec8ff>Right click <gray>to sell",
+    "<#5ec8ff>Shift + right click <gray>to sell all",
+]
+# Below the confirm button of the buy and sell screens, when the trade will not go as set.
+no-money = ["", "<#ff6b6b>You do not have enough money."]
+no-room = ["", "<#ff6b6b>Your inventory is full."]
+none-held = ["", "<#ff6b6b>You have none to sell."]
+only-some = ["", "<gold>Only <white>%limit% <gold>can be traded now."]
+# Also below an item on a page that cannot be bought for now.
+sold-out = ["", "<#ff6b6b>Used up for now."]
 
 # Sounds as "<id> <volume> <pitch>"; empty: none.
 [sounds]
+# false: the shop makes no sound at all.
+enabled = true
 trade = "minecraft:entity.experience_orb.pickup 0.6 1.2"
 refuse = "minecraft:entity.villager.no 0.6 1"
-click = ""
+click = "minecraft:ui.button.click 0.4 1"
+page = "minecraft:item.book.page_turn 0.8 1"
 
 [messages]
-bought = "<green>You bought <white>%amount%x %item%<green> for <white>%total%<green>."
-sold = "<green>You sold <white>%amount%x %item%<green> for <white>%total%<green>."
-sold-many = "<green>You sold <white>%items%<green> items for <white>%total%<green>."
-no-money = "<red>You need <white>%total%<red>, but you have <white>%balance%<red>."
-no-room = "<red>Your inventory is full."
-nothing-to-sell = "<red>You have nothing the shop would buy."
-none-of-item = "<red>You have no %item% to sell."
-not-for-sale = "<red>The shop does not sell this item."
-not-wanted = "<red>The shop does not buy this item."
-minimum = "<red>The smallest amount is <white>%limit%<red>."
-sold-out = "<red>This is used up for now."
-sold-out-until = "<red>This is used up for now. It starts again in <white>%restock%<red>."
-kept = "<yellow>%kept% items came back, the shop does not buy them."
-no-permission = "<red>You may not do that."
-no-section = "<red>There is no such shop."
-no-results = "<red>Nothing in the shop is called \"%query%\"."
-wrong-gamemode = "<red>You cannot trade in your game mode."
-wrong-world = "<red>There is no shop in this world."
-no-economy = "<red>No economy plugin is installed, so this shop cannot trade."
-refused = "<red>The payment was refused: <white>%reason%"
-failed = "<red>That did not work, nothing was traded."
-too-little = "<red>That is worth less than one unit, nothing was sold. Sell more at once."
-too-much = "<red>That pays more than you can carry. Sell less at once."
-cancelled = "<red>This trade was not allowed."
-reloaded = "<yellow>The shop was changed, please open it again."
+# Stands before every message; "" for none.
+prefix = "<#5ec8ff>Shop <dark_gray>› <reset>"
+bought = "<gray>Bought <white>%amount% × %item% <gray>for <white>%total%<gray>."
+sold = "<gray>Sold <white>%amount% × %item% <gray>for <white>%total%<gray>."
+sold-many = "<gray>Sold <white>%items% <gray>items for <white>%total%<gray>."
+# The second line of "sold-many": one entry per item, then how many more items there are.
+sold-detail = "<white>%amount% × %item%"
+sold-more = "<gray>and %items% more"
+no-money = "<#ff6b6b>Not enough money: this costs <white>%total%<#ff6b6b>, you have <white>%balance%<#ff6b6b>."
+no-room = "<#ff6b6b>Your inventory is full. Make room and try again."
+nothing-to-sell = "<#ff6b6b>You have nothing the shop buys. Items with a sell price in <white>/shop <#ff6b6b>can be sold."
+none-of-item = "<#ff6b6b>You have no %item% to sell."
+not-for-sale = "<#ff6b6b>The shop does not sell this item."
+not-wanted = "<#ff6b6b>The shop does not buy this item."
+minimum = "<#ff6b6b>Trade at least <white>%limit% <#ff6b6b>at once."
+sold-out = "<#ff6b6b>This is used up for now. Try again later."
+sold-out-until = "<#ff6b6b>This is used up for now. Try again in <white>%restock%<#ff6b6b>."
+kept = "<gold>%kept% items came back to you, the shop does not buy them."
+no-permission = "<#ff6b6b>You may not use this. Ask an admin for access."
+no-section = "<#ff6b6b>There is no such category. <white>/shop <#ff6b6b>shows them all."
+no-results = "<#ff6b6b>Nothing in the shop is called \"%query%\". Try a shorter name."
+wrong-gamemode = "<#ff6b6b>You cannot trade in your game mode."
+wrong-world = "<#ff6b6b>There is no shop in this world."
+no-economy = "<#ff6b6b>Money cannot be traded: no economy plugin is installed. Tell an admin."
+refused = "<#ff6b6b>The payment was refused: <white>%reason%<#ff6b6b>."
+failed = "<#ff6b6b>That did not work, nothing was traded. Please try again."
+too-little = "<#ff6b6b>That is worth less than one unit, nothing was sold. Sell more at once."
+too-much = "<#ff6b6b>That pays more than you can carry. Sell less at once."
+cancelled = "<#ff6b6b>This trade is not allowed."
+reloaded = "<gold>The shop was just changed, please open it again."
+help-title = "<white>Commands <gray>(click one to type it)"
+
+# The lines of /soulshop and /shop help, as plain text.
+[help]
+click = "Click to type this command"
+shop = "open the shop"
+section = "open one category"
+search = "find an item"
+sellgui = "sell what you put into a screen"
+sellall = "sell everything the shop buys"
+hand = "sell the stack in your hand"
+item = "sell all of one item"
+give = "give a shop item for free"
+edit = "change the shop"
+reload = "read the files again"

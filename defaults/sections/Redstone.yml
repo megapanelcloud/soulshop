@@ -1,7 +1,7 @@
 # The section "Redstone" in the main menu. Its items are in shops/Redstone.yml.
 enable: true
 slot: 19
-title: '<dark_gray>Redstone (%page%/%pages%)'
+title: '<dark_gray>Redstone'
 item:
   material: redstone
   displayname: '<dark_red>Redstone'

@@ -62,6 +62,7 @@ impl Artist<'_> {
         item: &Item,
         section: &Section,
         rates: Rates,
+        hints: bool,
         vals: &mut Vals<'v>,
     ) -> Vec<Lore> {
         let settings = &self.catalog.settings;
@@ -97,6 +98,13 @@ impl Artist<'_> {
             vals.set(Var::Restock, time_left(seconds));
             groups.push(Lore::Restock);
         }
+        if item.buy > 0.0 && (ledger.stock == Some(0) || ledger.buy_left == Some(0)) {
+            groups.push(Lore::SoldOut);
+        }
+        // The amount screen has buttons of its own.
+        if !hints {
+            return groups;
+        }
         if item.buy > 0.0 && settings.clicks.left != Click::None {
             groups.push(Lore::ClickBuy);
         }
@@ -112,13 +120,14 @@ impl Artist<'_> {
         section: &Section,
         rates: Rates,
         count: u32,
+        hints: bool,
     ) -> Result<ItemStack> {
         let settings = &self.catalog.settings;
         let extra = item.extra.as_deref();
         let stack = item.stack(count.clamp(1, u32::from(item.max_stack)))?;
         let mut vals = Vals::new(self.player);
         vals.set(Var::Section, &*section.plain_title);
-        let groups = self.facts(item, section, rates, &mut vals);
+        let groups = self.facts(item, section, rates, hints, &mut vals);
         let mut lore = String::with_capacity(256);
         let own = extra.map(|e| &e.lore).filter(|l| !l.is_empty());
         let shop = groups.iter().filter_map(|g| settings.lore(*g));

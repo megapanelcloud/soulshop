@@ -2,6 +2,7 @@ use toml::Table;
 
 use super::read::find;
 use super::*;
+use crate::text::Template;
 
 #[test]
 fn the_shipped_file_is_complete() {
@@ -28,7 +29,7 @@ fn the_shipped_file_is_complete() {
     assert_eq!(s.money, Money::Economy(String::new()));
     assert_eq!(s.clicks.shift_right, Click::SellAll);
     assert_eq!(s.blocked_gamemodes, 0b1010);
-    assert!(s.click_sound.is_none() && s.trade_sound.is_some());
+    assert!(s.click_sound.is_some() && s.trade_sound.is_some());
     assert!(s.message(Msg::Bought).is_some());
     assert!(s.discounts.is_empty());
     assert!(economyshopgui_placeholders(DEFAULT));
@@ -90,4 +91,38 @@ fn a_file_that_would_charge_another_currency_is_unusable() {
     assert!(unusable("currency = \"gold\"").is_some());
     assert!(unusable("currency = 3").is_some());
     assert!(unusable("currency = \"levels").is_some());
+}
+
+#[test]
+fn untouched_values_of_an_older_file_take_the_new_defaults() {
+    let old = include_str!("../../defaults/config-0.1.toml");
+    let mut problems = Vec::new();
+    let (settings, buttons) = read(old, &mut problems);
+    assert_eq!(problems, Vec::<String>::new());
+    let (new, new_buttons) = read(DEFAULT, &mut problems);
+    for (message, key) in Msg::ALL {
+        assert_eq!(settings.message(*message), new.message(*message), "{key}");
+    }
+    for ((knob, key), (a, b)) in Knob::ALL.iter().zip(buttons.iter().zip(&new_buttons)) {
+        assert_eq!((a.slot, &a.name), (b.slot, &b.name), "{knob:?} {key}");
+    }
+    assert!(superseded(old) > 20);
+    assert_eq!(superseded(DEFAULT), 0);
+}
+
+#[test]
+fn values_of_the_owner_stay() {
+    let mut problems = Vec::new();
+    let text = "[messages]\nno-room = \"Full.\"\nprefix = \"\"\n[buttons.back]\nslot = 2\n";
+    let (s, buttons) = read(text, &mut problems);
+    assert_eq!(s.message(Msg::NoRoom), Some(&Template::text("Full.")));
+    assert_eq!(buttons[Knob::Back as usize].slot, 2);
+    assert_eq!(superseded(text), 0);
+}
+
+#[test]
+fn sounds_can_be_switched_off_at_once() {
+    let (s, _) = read("[sounds]\nenabled = false\n", &mut Vec::new());
+    assert!(s.trade_sound.is_none() && s.refuse_sound.is_none());
+    assert!(s.click_sound.is_none() && s.page_sound.is_none());
 }

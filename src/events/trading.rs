@@ -10,7 +10,7 @@ use crate::config::{Click, Knob, Msg};
 use crate::inventory;
 use crate::logic::amounts::{results, steps};
 use crate::logic::market::Side;
-use crate::menus::{ADD, Artist, BACK, CONFIRM, MAX, REMOVE, View};
+use crate::menus::{ADD, Artist, Bar, CONFIRM, MAX, REMOVE, TRADE_ROWS, View};
 use crate::shopfile::MAX_AMOUNT;
 use crate::text::{Vals, Var};
 use crate::trade::{self, Pick};
@@ -55,7 +55,7 @@ impl Clicked<'_> {
             trade::refuse(self.catalog, self.player, refusal, &vals);
             return Ok(());
         }
-        self.show(View::Trade {
+        self.go(View::Trade {
             item: index,
             side,
             amount: extra.map_or(1, |e| e.amount.min(max)).max(min),
@@ -151,13 +151,16 @@ impl Clicked<'_> {
         };
         if let Some(slot) = slot.filter(|_| item.is_live()) {
             let rates = catalog.rates(player, &section.name);
-            put(slot, &Drawn::Made(artist.item(item, section, rates, 1)?))?;
+            put(
+                slot,
+                &Drawn::Made(artist.item(item, section, rates, 1, true)?),
+            )?;
         }
         if let Some(slot) = balance.filter(|_| done)
             && let Some(icon) = catalog.button(Knob::Balance)
         {
             let mut vals = Vals::new(self.player);
-            vals.set(Var::Balance, artist.balance(section));
+            vals.set(Var::Balance, artist.balance(&section.currency));
             put(slot, &icon.draw(&vals)?)?;
         }
         Ok(())
@@ -192,8 +195,12 @@ impl Clicked<'_> {
             let at = slots.iter().position(|&s| s == slot)?;
             steps.get(if reverse { 2 - at } else { at }).copied()
         };
+        match self.button(slot, TRADE_ROWS, Bar::TRADE) {
+            Some(Knob::Back) => return self.go(View::clone(back)),
+            Some(Knob::Close) => return self.leave(),
+            _ => {}
+        }
         let wanted = match slot {
-            BACK => return self.show(View::clone(back)),
             CONFIRM if side == Side::Buy => return self.buy(index, amount, view(amount)),
             CONFIRM => return self.sell(index, amount, view(amount)),
             MAX if side == Side::Buy => {
@@ -212,6 +219,6 @@ impl Clicked<'_> {
         if wanted == amount {
             return Ok(());
         }
-        self.show(view(wanted))
+        self.go(view(wanted))
     }
 }

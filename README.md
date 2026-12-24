@@ -6,21 +6,25 @@ written in Rust. The files use the layout and field names of the Paper plugin
 [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) by Gypopo; the code is an
 independent implementation.
 
-**Version 0.1.2**, built against Soulshale `0.1.0-beta.37` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.2.0**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
 
 ![The main menu with eleven sections](docs/images/shop.png)
 
 *The main menu (`/shop`) with the default files.*
 
 > [!TIP]
-> **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/), with console and backups in one panel.
+> **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, plugins, console and backups in one panel.
 
 | Section | Buy screen | Sell screen |
 |---|---|---|
 | ![The section Ores and minerals](docs/images/section.png) | ![The screen to choose how many to buy](docs/images/amount.png) | ![The sell screen with five stacks in it](docs/images/sell.png) |
-| A section page, with back and close buttons. | Choosing the amount of a purchase. | `/sellgui`: what is in it is sold when it closes. |
+| A section page: back, close and your balance are always in the same place. | Choosing the amount of a purchase. | `/sellgui`: what is in it is sold when it closes. |
 
-The pictures are cropped screenshots of a Soulshale `0.1.0-beta.37` server with the default files,
+![The chat message after a sale: the sum and what was sold](docs/images/sold.png)
+
+*After a sale: the sum, and what was sold.*
+
+The pictures are cropped screenshots of a Soulshale `0.1.0-beta.38` server with the default files,
 taken with [minecraft-web-client](https://github.com/zardoy/minecraft-web-client), a browser client
 that draws the menus itself. The official client looks a little different.
 
@@ -61,6 +65,8 @@ Optional: a permission plugin such as `soulshale-perms`, and
 | `/editshop ...` | `soulshop.admin.edit` | operators | Changes the shop files, see below |
 
 `/soulshop reload`, `/soulshop give` and `/soulshop edit` do the same as the last three.
+`/soulshop` and `/shop help` list the commands the player may use; a click types one into the chat
+(a section called `help` keeps `/shop help` for itself).
 
 More permissions:
 
@@ -92,6 +98,16 @@ Section permissions also count for `/sellall`, `/sellgui` and the search.
 - `import` reads the prices of an Essentials `worth.yml` that lies in `plugins/soulshop/`.
 - Comments and the order of a file are kept. A layout the editor does not understand is refused and
   the file stays as it is.
+
+## Looks and sounds
+
+- Every screen has the same places for **previous**, **back**, **close**, **your balance** and
+  **next**; `[buttons]` in `config.toml` moves or changes them.
+- Items and buttons say what a click does. The confirm button of the buy and sell screens says
+  when something is in the way: not enough money, a full inventory, nothing to sell, a used-up limit.
+- A section a player may not open shows as locked (`hide-forbidden-sections` hides it).
+- Chat messages start with `messages.prefix`; `""` removes it.
+- `[sounds]` sets every sound, `enabled = false` switches all of them off.
 
 ## Placeholders
 
@@ -158,7 +174,8 @@ shulker boxes.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The package also holds the licence texts of the libraries it contains
+MIT, see [LICENSE](LICENSE). The MegaPanel name and logo are not covered by the MIT license. The
+package also holds the licence texts of the libraries it contains
 ([THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)). SoulShop is not affiliated with EconomyShopGUI or
 Gypopo.
 

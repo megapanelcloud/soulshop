@@ -1,7 +1,7 @@
 # The section "Mob drops" in the main menu. Its items are in shops/Mobs.yml.
 enable: true
 slot: 16
-title: '<dark_gray>Mob drops (%page%/%pages%)'
+title: '<dark_gray>Mob drops'
 item:
   material: bone
   displayname: '<dark_green>Mob drops'

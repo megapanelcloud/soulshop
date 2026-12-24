@@ -1,6 +1,6 @@
 [package]
 name = "soulshop"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -11,7 +11,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-soulshale-plugin = { git = "https://github.com/hthoene/soulshale", tag = "v0.1.0-beta.37+mc26.4.1" }
+soulshale-plugin = { git = "https://github.com/hthoene/soulshale", tag = "v0.1.0-beta.38+mc26.4.1" }
 toml = { version = "1.1", default-features = false, features = ["parse", "serde", "std"] }
 yaml-rust2 = { version = "0.13", default-features = false }
 

@@ -2,11 +2,13 @@
 
 use soulshale_plugin::{Ctx, Player, Result, Uuid};
 
+use super::bar::{Bar, ORDER};
 use super::screen::Screen;
 use super::{SEARCH_ROWS, View};
 use crate::catalog::{Catalog, Drawn, Page, Section};
 use crate::config::Knob;
 use crate::core::Core;
+use crate::currency::Currency;
 use crate::logic::amounts::{RESULTS, results};
 use crate::text::{Vals, Var};
 use crate::trade;
@@ -20,9 +22,9 @@ pub struct Artist<'a> {
 }
 
 impl<'a> Artist<'a> {
-    pub fn balance(&self, section: &Section) -> String {
-        match section.currency.balance(self.ctx, self.player) {
-            Ok(Some(balance)) => section.currency.text(balance, &self.catalog.settings),
+    pub fn balance(&self, currency: &Currency) -> String {
+        match currency.balance(self.ctx, self.player) {
+            Ok(Some(balance)) => currency.text(balance, &self.catalog.settings),
             _ => "-".to_owned(),
         }
     }
@@ -44,27 +46,53 @@ impl<'a> Artist<'a> {
             View::Search { query, found, page } => Some(self.search(query, found, *page)?),
             View::Trade {
                 item, side, amount, ..
-            } => match self.catalog.item(*item) {
-                Some(item) => self.trade(item, *side, *amount)?,
-                None => None,
-            },
+            } => self.trade(*item, *side, *amount)?,
             View::SellGui(_) => None,
         })
     }
 
     pub fn main(&self) -> Result<Screen<'a>> {
         let settings = &self.catalog.settings;
-        let vals = Vals::new(self.player);
+        let mut vals = Vals::new(self.player);
         let mut screen = Screen::new(settings.menu_rows, settings.menu_title.render(&vals));
+        let mut shown = false;
         for section in &self.catalog.sections {
-            if let Some(slot) = section.slot
-                && !(settings.hide_forbidden && !trade::may_open(self.player, section))
-            {
+            let Some(slot) = section.slot else {
+                continue;
+            };
+            if trade::may_open(self.player, section) {
                 screen.icon(slot, Some(&section.icon), &vals)?;
+            } else if settings.hide_forbidden {
+                continue;
+            } else {
+                vals.set(Var::Section, &*section.plain_title);
+                screen.icon(slot, self.catalog.button(Knob::Locked), &vals)?;
+            }
+            shown = true;
+        }
+        if !shown {
+            self.empty(&mut screen, &vals)?;
+        }
+        let last = screen.size() - 9;
+        for (knob, row) in [(Knob::Close, last), (Knob::Info, 0)] {
+            let Some(slot) = self.catalog.button_slot(knob).map(|column| row + column) else {
+                continue;
+            };
+            if screen.is_free(slot) {
+                if knob == Knob::Info {
+                    vals.set(Var::Balance, self.balance(&self.catalog.money));
+                }
+                screen.icon(slot, self.catalog.button(knob), &vals)?;
             }
         }
         screen.fill(0..screen.size(), self.catalog.button(Knob::Fill))?;
         Ok(screen)
+    }
+
+    /// Says in the middle of a screen that there is nothing on it.
+    fn empty(&self, screen: &mut Screen<'a>, vals: &Vals<'_>) -> Result<()> {
+        let middle = (screen.rows - 1) / 2 * 9 + 4;
+        screen.icon(middle, self.catalog.button(Knob::Empty), vals)
     }
 
     pub fn page(&self, section: &'a Section, page: &'a Page, number: u16) -> Result<Screen<'a>> {
@@ -76,12 +104,19 @@ impl<'a> Artist<'a> {
         let mut screen = Screen::new(page.rows, title);
         let player = Player::new(self.player);
         let rates = self.catalog.rates(player, &section.name);
+        let mut shown = false;
         for (_, item) in self.catalog.page_items(page) {
             if item.is_shown(player) {
-                screen.put(item.slot, Drawn::Made(self.item(item, section, rates, 1)?));
+                let stack = self.item(item, section, rates, 1, true)?;
+                screen.put(item.slot, Drawn::Made(stack));
+                shown = true;
             }
         }
-        self.buttons(&mut screen, Some(section), number, section.pages, &mut vals)?;
+        if !shown {
+            self.empty(&mut screen, &vals)?;
+        }
+        let bar = Bar::paged(number, section.pages, true);
+        self.buttons(&mut screen, Some(section), bar, &mut vals)?;
         if let Some(fill) = &section.fill {
             screen.fill(0..screen.size(), Some(fill))?;
         }
@@ -101,40 +136,39 @@ impl<'a> Artist<'a> {
                 && let Some(section) = self.catalog.section_of(item)
             {
                 let rates = self.catalog.rates(Player::new(self.player), &section.name);
-                screen.put(slot, Drawn::Made(self.item(item, section, rates, 1)?));
+                let stack = self.item(item, section, rates, 1, true)?;
+                screen.put(slot, Drawn::Made(stack));
             }
         }
-        self.buttons(&mut screen, None, number, pages, &mut vals)?;
+        self.buttons(
+            &mut screen,
+            None,
+            Bar::paged(number, pages, false),
+            &mut vals,
+        )?;
         Ok(screen)
     }
 
-    /// The last row of a page: its buttons where no item is.
+    /// The last row: its buttons where nothing else is.
     pub fn buttons(
         &self,
         screen: &mut Screen<'a>,
         section: Option<&Section>,
-        page: u16,
-        pages: u16,
+        bar: Bar,
         vals: &mut Vals<'_>,
     ) -> Result<()> {
         let first = screen.size() - 9;
-        for knob in [Knob::Previous, Knob::Back, Knob::Balance, Knob::Next] {
-            let shown = match knob {
-                Knob::Previous => page > 0,
-                Knob::Next => page + 1 < pages,
-                Knob::Balance => section.is_some(),
-                _ => true,
-            };
-            let Some(slot) = self.catalog.button_slot(knob).filter(|_| shown) else {
+        for knob in ORDER {
+            let Some(column) = self.catalog.button_slot(knob).filter(|_| bar.has(knob)) else {
                 continue;
             };
-            if !screen.is_free(first + slot) {
+            if !screen.is_free(first + column) {
                 continue;
             }
             if let Some(section) = section.filter(|_| knob == Knob::Balance) {
-                vals.set(Var::Balance, self.balance(section));
+                vals.set(Var::Balance, self.balance(&section.currency));
             }
-            screen.icon(first + slot, self.catalog.button(knob), vals)?;
+            screen.icon(first + column, self.catalog.button(knob), vals)?;
         }
         screen.fill(first..screen.size(), self.catalog.button(Knob::Fill))
     }

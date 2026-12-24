@@ -1,7 +1,7 @@
 # The section "Decoration" in the main menu. Its items are in shops/Decoration.yml.
 enable: true
 slot: 21
-title: '<dark_gray>Decoration (%page%/%pages%)'
+title: '<dark_gray>Decoration'
 item:
   material: lantern
   displayname: '<white>Decoration'

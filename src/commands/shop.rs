@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use soulshale_plugin::{ArgType, Error, Result, Uuid};
 
-use super::{Node, arg, literal, section, target};
+use super::{Node, arg, help, literal, section, target};
 use crate::catalog::Catalog;
 use crate::config::Msg;
 use crate::core::{Core, on_player};
@@ -44,6 +44,14 @@ pub fn shop() -> Node {
                 Ok(1)
             }),
         ))
+        .then(literal("help").executes(|this, _, inv| {
+            // A category called "help" keeps its command.
+            if this.core.catalog().section("help").is_some() {
+                return open_section(&this.core, inv.player()?.uuid(), "help");
+            }
+            help::send(&this.core.catalog(), inv);
+            Ok(1)
+        }))
         .then(
             section()
                 .executes(|this, _, inv| {

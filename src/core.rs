@@ -296,6 +296,12 @@ impl Core {
         let mut new = catalog::build(&sources, &mut problems)?;
         new.generation = self.catalog().generation.wrapping_add(1);
         register_nodes(&new);
+        let kept = config::superseded(&sources.config);
+        if kept > 0 {
+            soulshale_plugin::info!(
+                "config.toml still has {kept} values written by 0.1.x; their new defaults are used"
+            );
+        }
         let new = Arc::new(new);
         let mut market = lock(&self.market);
         market.renumber(new.ledger_keys(), new.generation);

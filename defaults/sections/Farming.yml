@@ -1,7 +1,7 @@
 # The section "Farming" in the main menu. Its items are in shops/Farming.yml.
 enable: true
 slot: 14
-title: '<dark_gray>Farming (%page%/%pages%)'
+title: '<dark_gray>Farming'
 item:
   material: wheat
   displayname: '<yellow>Farming'

@@ -1,6 +1,6 @@
 pages:
   page1:
-    gui-rows: 6
+    gui-rows: 4
     items:
       1:
         material: bread

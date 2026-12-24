@@ -11,7 +11,7 @@ use crate::catalog::{Catalog, Section};
 use crate::config::{Knob, Msg};
 use crate::core::Core;
 use crate::logic::amounts::{RESULTS, results};
-use crate::menus::{From, SEARCH_ROWS, View, show};
+use crate::menus::{Bar, From, SEARCH_ROWS, View, show};
 use crate::shopfile::Act;
 use crate::text::Vals;
 use crate::trade;
@@ -68,7 +68,6 @@ pub fn on_click(core: &Arc<Core>, ctx: &Ctx<'_>, e: &mut ClickEvent<'_>) -> Resu
         catalog: &catalog,
         press,
     };
-    trade::play(catalog.settings.click_sound.as_ref(), player);
     match &session.view {
         View::Main => clicked.main(slot),
         View::Page { section, page } => clicked.page(slot, *section, *page),
@@ -104,16 +103,32 @@ impl Clicked<'_> {
         )
     }
 
+    /// Shows another view, with a sound.
+    pub fn go(&self, view: View) -> Result<()> {
+        trade::play(self.catalog.settings.click_sound.as_ref(), self.player);
+        self.show(view)
+    }
+
+    /// Turns a page.
+    pub fn turn(&self, view: View) -> Result<()> {
+        trade::play(self.catalog.settings.page_sound.as_ref(), self.player);
+        self.show(view)
+    }
+
     pub fn close(&self) -> Result<()> {
         self.ctx.player(self.player).menu().close()
     }
 
-    /// The button of a page's last row in this slot.
-    pub fn button(&self, slot: u8, rows: u8) -> Option<Knob> {
-        let place = slot.checked_sub(rows * 9 - 9)?;
-        [Knob::Previous, Knob::Back, Knob::Next]
-            .into_iter()
-            .find(|&knob| self.catalog.button_slot(knob) == Some(place))
+    /// Closes because the player asked for it.
+    pub fn leave(&self) -> Result<()> {
+        trade::play(self.catalog.settings.click_sound.as_ref(), self.player);
+        self.close()
+    }
+
+    /// The button of the last row in this slot.
+    pub fn button(&self, slot: u8, rows: u8, bar: Bar) -> Option<Knob> {
+        let column = slot.checked_sub(rows * 9 - 9)?;
+        bar.at(column, |knob| self.catalog.button_slot(knob))
     }
 
     pub fn open_section(&self, index: u16, section: &Section) -> Result<()> {
@@ -126,27 +141,26 @@ impl Clicked<'_> {
             );
             return Ok(());
         }
-        self.show(View::Page {
+        self.go(View::Page {
             section: index,
             page: 0,
         })
     }
 
     pub fn main(&self, slot: u8) -> Result<()> {
+        let hide = self.catalog.settings.hide_forbidden;
         let found = (0..)
             .zip(&*self.catalog.sections)
-            .find(|(_, s)| s.slot == Some(slot));
-        match found {
-            Some((index, section)) => {
-                let hidden =
-                    self.catalog.settings.hide_forbidden && !trade::may_open(self.player, section);
-                if hidden {
-                    return Ok(());
-                }
-                self.open_section(index, section)
-            }
-            None => Ok(()),
+            .find(|(_, s)| s.slot == Some(slot) && !(hide && !trade::may_open(self.player, s)));
+        if let Some((index, section)) = found {
+            return self.open_section(index, section);
         }
+        let row = self.catalog.settings.menu_rows * 9 - 9;
+        let close = self.catalog.button_slot(Knob::Close).map(|c| row + c);
+        if close == Some(slot) {
+            return self.leave();
+        }
+        Ok(())
     }
 
     pub fn page(&self, slot: u8, index: u16, number: u16) -> Result<()> {
@@ -168,10 +182,10 @@ impl Clicked<'_> {
             .find(|(_, i)| i.slot == slot && i.is_shown(Player::new(self.player)));
         if let Some((item_index, item)) = hit {
             return match item.extra.as_deref().map(|e| &e.act) {
-                Some(Act::Close) => self.close(),
-                Some(Act::Back) => self.show(View::Main),
-                Some(Act::PageBack) if number > 0 => self.show(view(number - 1)),
-                Some(Act::PageNext) if number + 1 < section.pages => self.show(view(number + 1)),
+                Some(Act::Close) => self.leave(),
+                Some(Act::Back) => self.go(View::Main),
+                Some(Act::PageBack) if number > 0 => self.turn(view(number - 1)),
+                Some(Act::PageNext) if number + 1 < section.pages => self.turn(view(number + 1)),
                 Some(Act::PageBack | Act::PageNext) => Ok(()),
                 Some(Act::Section(name)) => match self.catalog.section(name) {
                     Some((to, section)) => self.open_section(to, section),
@@ -180,10 +194,12 @@ impl Clicked<'_> {
                 Some(Act::None) | None => self.item(item_index, item, view(number)),
             };
         }
-        match self.button(slot, page.rows) {
-            Some(Knob::Previous) if number > 0 => self.show(view(number - 1)),
-            Some(Knob::Next) if number + 1 < section.pages => self.show(view(number + 1)),
-            Some(Knob::Back) => self.show(View::Main),
+        let bar = Bar::paged(number, section.pages, true);
+        match self.button(slot, page.rows, bar) {
+            Some(Knob::Previous) => self.turn(view(number - 1)),
+            Some(Knob::Next) => self.turn(view(number + 1)),
+            Some(Knob::Back) => self.go(View::Main),
+            Some(Knob::Close) => self.leave(),
             _ => Ok(()),
         }
     }
@@ -206,11 +222,12 @@ impl Clicked<'_> {
                 None => Ok(()),
             };
         }
-        let more = found.len() > (usize::from(number) + 1) * RESULTS;
-        match self.button(slot, SEARCH_ROWS) {
-            Some(Knob::Previous) if number > 0 => self.show(view(number - 1)),
-            Some(Knob::Next) if more => self.show(view(number + 1)),
-            Some(Knob::Back) => self.show(View::Main),
+        let pages = u16::try_from(found.len().div_ceil(RESULTS)).unwrap_or(u16::MAX);
+        match self.button(slot, SEARCH_ROWS, Bar::paged(number, pages, false)) {
+            Some(Knob::Previous) => self.turn(view(number - 1)),
+            Some(Knob::Next) => self.turn(view(number + 1)),
+            Some(Knob::Back) => self.go(View::Main),
+            Some(Knob::Close) => self.leave(),
             _ => Ok(()),
         }
     }

@@ -8,8 +8,10 @@ use crate::text::{Template, Values};
 #[derive(Debug)]
 pub struct Icon {
     stack: ItemStack,
-    /// Name and lore, when they have placeholders.
-    texts: Option<Box<(Template, Template)>>,
+    name: Template,
+    lore: Template,
+    /// Whether the stack has its texts already.
+    fixed: bool,
 }
 
 /// A stack to show, borrowed from the catalog or made for this screen.
@@ -28,29 +30,46 @@ impl Drawn<'_> {
     }
 }
 
+fn write(template: &Template, values: &dyn Values) -> String {
+    let mut out = String::new();
+    template.write(&mut out, values);
+    out
+}
+
 impl Icon {
     pub fn new(stack: ItemStack, name: Template, lore: Template) -> Result<Icon> {
-        let fixed = |t: &Template| t.is_empty() || t.fixed().is_some();
-        if fixed(&name) && fixed(&lore) {
+        let done = |t: &Template| t.is_empty() || t.fixed().is_some();
+        let fixed = done(&name) && done(&lore);
+        if fixed {
             set_texts(&stack, name.fixed(), lore.fixed())?;
-            return Ok(Icon { stack, texts: None });
         }
         Ok(Icon {
             stack,
-            texts: Some(Box::new((name, lore))),
+            name,
+            lore,
+            fixed,
         })
     }
 
     pub fn draw(&self, values: &dyn Values) -> Result<Drawn<'_>> {
-        let Some((name, lore)) = self.texts.as_deref() else {
+        if self.fixed {
             return Ok(Drawn::Fixed(&self.stack));
-        };
-        let write = |t: &Template| {
-            let mut out = String::new();
-            t.write(&mut out, values);
-            out
-        };
-        let (name, lore) = (write(name), write(lore));
+        }
+        self.make(values, write(&self.lore, values))
+    }
+
+    /// The icon with further lines below its own.
+    pub fn draw_with(&self, values: &dyn Values, more: &Template) -> Result<Drawn<'_>> {
+        let mut lore = write(&self.lore, values);
+        if !lore.is_empty() && !more.is_empty() {
+            lore.push(',');
+        }
+        more.write(&mut lore, values);
+        self.make(values, lore)
+    }
+
+    fn make(&self, values: &dyn Values, lore: String) -> Result<Drawn<'_>> {
+        let name = write(&self.name, values);
         let stack = self.stack.try_clone()?;
         set_texts(&stack, some(&name), some(&lore))?;
         Ok(Drawn::Made(stack))

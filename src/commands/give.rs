@@ -33,7 +33,11 @@ pub fn give(name: &str) -> Node {
             Ok(())
         })?;
         let who = Player::new(target).name()?;
-        Reply::to(inv).say(true, &format!("Gave {amount}x {name}.{path} to {who}."));
+        Reply::to(inv).say(
+            &this.core.catalog(),
+            true,
+            &format!("Gave {amount}x {name}.{path} to {who}."),
+        );
         Ok(1)
     }
     let player = || Node::argument("player", ArgType::Player).executes(run);

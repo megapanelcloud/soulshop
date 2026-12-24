@@ -1,7 +1,7 @@
 # The section "Ores and minerals" in the main menu. Its items are in shops/Ores.yml.
 enable: true
 slot: 13
-title: '<dark_gray>Ores and minerals (%page%/%pages%)'
+title: '<dark_gray>Ores and minerals'
 item:
   material: diamond
   displayname: '<aqua>Ores and minerals'

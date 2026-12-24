@@ -2,6 +2,7 @@
 //! costs anything, and screens of the same size change in place instead of opening again.
 
 mod amount;
+mod bar;
 mod draw;
 mod item;
 mod screen;
@@ -14,6 +15,7 @@ use soulshale_plugin::Container;
 use crate::catalog::Catalog;
 use crate::logic::market::Side;
 
+pub use bar::Bar;
 pub use draw::Artist;
 pub use show::{close_all, close_outdated, open, open_sell_gui, search, show};
 
@@ -26,9 +28,7 @@ pub const MAX: u8 = 22;
 
 pub const ADD: [u8; 3] = [23, 24, 25];
 
-pub const BACK: u8 = 36;
-
-pub const CONFIRM: u8 = 40;
+pub const CONFIRM: u8 = 31;
 
 pub const TRADE_ROWS: u8 = 5;
 

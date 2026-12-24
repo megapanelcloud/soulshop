@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use soulshale_plugin::{Ctx, Player, Result, Uuid};
+use soulshale_plugin::{Ctx, Player, Result, Text, Uuid};
 
 use super::buy::{sold_out, unpaid};
 use super::lines::lines;
@@ -58,6 +58,9 @@ pub fn report(core: &Core, catalog: &Catalog, player: Uuid, sold: &Sold, nothing
             Msg::SoldMany
         };
         say(catalog, player, message, &vals);
+        if sold.lines.len() > 1 {
+            say_details(catalog, player, sold);
+        }
         play(catalog.settings.trade_sound.as_ref(), player);
         return true;
     }
@@ -76,6 +79,47 @@ pub fn report(core: &Core, catalog: &Catalog, player: Uuid, sold: &Sold, nothing
         Some(Trouble::Unpaid(why)) => unpaid(catalog, player, *why, &mut vals),
     }
     false
+}
+
+/// The most items the second line of a sale names.
+const DETAILS: usize = 4;
+
+/// Names what was sold, in one line below the sum.
+fn say_details(catalog: &Catalog, player: Uuid, sold: &Sold) {
+    let settings = &catalog.settings;
+    let Some(entry) = settings.message(Msg::SoldDetail) else {
+        return;
+    };
+    let mut line = String::from("[\"  \"");
+    let mut first = true;
+    for &(index, n) in sold.lines.iter().take(DETAILS) {
+        let Some(item) = catalog.item(index) else {
+            continue;
+        };
+        line.push_str(if first {
+            ","
+        } else {
+            ",{\"text\":\", \",\"color\":\"dark_gray\"},"
+        });
+        first = false;
+        let mut vals = Vals::new(player);
+        vals.set(Var::Item, item.name()).number(Var::Amount, n);
+        entry.write(&mut line, &vals);
+    }
+    let rest = sold.lines.len().saturating_sub(DETAILS);
+    if let Some(more) = settings.message(Msg::SoldMore)
+        && rest > 0
+    {
+        line.push_str(",\" \",");
+        let mut vals = Vals::new(player);
+        more.write(
+            &mut line,
+            vals.number(Var::Items, u32::try_from(rest).unwrap_or(u32::MAX)),
+        );
+    }
+    line.push(']');
+    // A player who left meanwhile needs no message.
+    let _ = Player::new(player).send(Text::json(line));
 }
 
 /// Why one offer cannot be sold by this player at all.
