@@ -29,10 +29,6 @@ Players with a German client read the shop in German, everyone else in English.
 
 *`/shop help` for a player with a German client.*
 
-The pictures are cropped screenshots of a Soulshale `0.1.0-beta.38` server with the default files,
-taken with [minecraft-web-client](https://github.com/zardoy/minecraft-web-client), a browser client
-that draws the menus itself. The official client looks a little different.
-
 | Page | What is in it |
 |---|---|
 | [docs/SHOPS.md](docs/SHOPS.md) | Everything a section, a page and an item can have |
