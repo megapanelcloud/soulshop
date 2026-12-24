@@ -234,6 +234,8 @@ failed = "<#ff6b6b>That did not work, nothing was traded. Please try again."
 too-little = "<#ff6b6b>That is worth less than one unit, nothing was sold. Sell more at once."
 too-much = "<#ff6b6b>That pays more than you can carry. Sell less at once."
 cancelled = "<#ff6b6b>This trade is not allowed."
+# For an item with commands, when a name has other signs than letters, digits and "_".
+unsafe-name = "<#ff6b6b>Your name cannot be used for this item, only letters, digits and _ work. Nothing was traded, tell an admin."
 reloaded = "<gold>The shop was just changed, please open it again."
 help-title = "<white>Commands <gray>(click one to type it)"
 

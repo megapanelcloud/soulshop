@@ -49,6 +49,12 @@ pub fn report(core: &Core, catalog: &Catalog, player: Uuid, sold: &Sold, nothing
     vals.set(Var::Total, sold.total.as_str())
         .number(Var::Amount, items)
         .number(Var::Items, items);
+    if sold.unsafe_name {
+        refuse(catalog, player, Msg::UnsafeName, &vals);
+        if sold.lines.is_empty() {
+            return false;
+        }
+    }
     let first = sold.lines.first().and_then(|(i, _)| catalog.item(*i));
     if let Some(item) = first {
         vals.set(Var::Item, item.name());
@@ -171,6 +177,7 @@ pub fn sell(
             if sold.lines.is_empty()
                 && nothing == Msg::NoneOfItem
                 && sold.why.is_none()
+                && !sold.unsafe_name
                 && let Pick::Item(index) = pick
                 && let Some(item) = catalog.item(index)
             {

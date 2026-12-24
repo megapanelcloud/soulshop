@@ -228,6 +228,7 @@ keyed! {
         TooLittle = "too-little",
         TooMuch = "too-much",
         Cancelled = "cancelled",
+        UnsafeName = "unsafe-name",
         Reloaded = "reloaded",
         HelpTitle = "help-title",
     }

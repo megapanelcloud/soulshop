@@ -6,7 +6,7 @@ written in Rust. The files use the layout and field names of the Paper plugin
 [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) by Gypopo; the code is an
 independent implementation.
 
-**Version 0.2.0**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.2.1**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
 
 ![The main menu with eleven sections](docs/images/shop.png)
 
@@ -152,6 +152,8 @@ shulker boxes.
   stays empty until the file is fixed. A section with an unknown `economy` is left out.
 - **Item currencies pay into the inventory,** and at most 100 stacks more are dropped at the player's
   feet. A sale that would pay more than that is refused as a whole.
+- **Player names in item commands** are only used when they are 1 to 16 letters, digits and `_`.
+  Others cannot trade such an item, see [docs/SHOPS.md](docs/SHOPS.md#commands).
 - **Levels and items are whole units.** A sale worth less than one unit is refused.
 - **Death with `/sellgui` open** sells nothing: the items drop where the player died.
 - **`market.tsv`** (stock and limits) is never silently thrown away: when lines cannot be read, a

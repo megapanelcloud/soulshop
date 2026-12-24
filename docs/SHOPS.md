@@ -122,9 +122,28 @@ buy-commands:
   - 'lp user %player_name% parent addtemp vip 1d'
 ```
 
-`buy-commands` and `sell-commands` run on the console once per trade, with `%player_name%` and
-`%amount%`. With `giveItem: false` only the commands run. Use `max-buy: 1` when the command does
-not use the amount.
+`buy-commands` and `sell-commands` run on the console once per trade. With `giveItem: false` only
+the commands run. Use `max-buy: 1` when the command does not use the amount.
+
+| Placeholder | Value |
+|---|---|
+| `%player%`, `%player_name%` | The player's name |
+| `%uuid%` | The player's UUID, for example `069a79f4-44e9-4726-a5be-fca90e38aaf5` |
+| `%amount%` | How many were traded |
+
+A name is put into a command only if it is 1 to 16 letters, digits and `_`, like a Mojang name.
+An offline server can let in other names, such as `@a`, which a command would read as every
+player. Such a player cannot trade an item whose commands use `%player%` or `%player_name%`:
+nothing is taken, they are told why and the server's log names them.
+
+`%uuid%` works for every name. Vanilla's `give` and `experience` do not accept a UUID as their
+target, so run them as the player:
+
+```yaml
+buy-commands:
+  - 'execute as %uuid% run give @s minecraft:diamond %amount%'
+  - 'execute as %uuid% run experience add @s 5 levels'
+```
 
 ### Buttons
 

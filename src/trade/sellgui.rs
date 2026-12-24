@@ -52,7 +52,7 @@ pub fn sell_container(
     match &sold {
         Ok(sold) => {
             report(core, catalog, player, sold, Msg::NothingToSell);
-            if kept > 0 && !sold.lines.is_empty() {
+            if kept > 0 && !sold.lines.is_empty() && !sold.unsafe_name {
                 let mut vals = Vals::new(player);
                 say(catalog, player, Msg::Kept, vals.number(Var::Kept, kept));
             }

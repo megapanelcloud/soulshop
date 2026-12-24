@@ -161,6 +161,10 @@ fn reserve<'a>(
         amount: n,
         price: unit.buy * f64::from(n),
     };
+    if deal.has_unsafe_name() {
+        refuse(catalog, player, Msg::UnsafeName, &vals);
+        return Ok(None);
+    }
     if deal.is_cancelled(core, ctx) {
         refuse(catalog, player, Msg::Cancelled, &vals);
         return Ok(None);

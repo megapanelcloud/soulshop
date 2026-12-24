@@ -25,6 +25,8 @@ pub struct Sold {
     pub total: String,
     /// Why nothing, or not everything, was sold.
     pub why: Option<Trouble>,
+    /// An offer stayed because its commands cannot take the player's name.
+    pub unsafe_name: bool,
 }
 
 #[derive(Debug)]
@@ -97,6 +99,10 @@ impl<'a> Selling<'a> {
                 amount: n,
                 price: unit.sell * f64::from(n),
             };
+            if deal.has_unsafe_name() {
+                sold.unsafe_name = true;
+                continue;
+            }
             if deal.is_cancelled(self.core, self.ctx) {
                 sold.why = Some(Trouble::Message(Msg::Cancelled));
                 continue;

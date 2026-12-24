@@ -2,6 +2,7 @@
 
 pub mod amounts;
 pub mod arbitrage;
+pub mod commands;
 pub mod duration;
 pub mod edit;
 pub mod market;

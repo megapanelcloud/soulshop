@@ -2,6 +2,28 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-24
+
+Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0).
+
+### Security
+
+- A player name can no longer change what `buy-commands` and `sell-commands` do. An offline server
+  lets in names such as `@a`, which a command read as every player. A trade whose commands use
+  `%player%` or `%player_name%` is now refused, before anything is taken, unless the name is 1 to
+  16 letters, digits and `_`.
+
+### Added
+
+- `%uuid%` in `buy-commands` and `sell-commands`
+- `messages.unsafe-name` in `config.toml`
+
+### Upgrading
+
+- Shop files and `config.toml` keep working. Players whose names have other signs, for example a
+  `.` before Bedrock names, can no longer trade items whose commands use the name: use `%uuid%`
+  in those commands.
+
 ## [0.2.0] - 2026-12-24
 
 Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0). Prices, buying and
