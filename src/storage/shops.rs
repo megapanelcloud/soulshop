@@ -1,28 +1,52 @@
 //! The writes of `/editshop`: each change keeps the rest of a file as its author wrote it.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use soulshale_plugin::{Error, ErrorCode, Result};
 
 use super::{read_text, write};
 use crate::logic::edit::{self, Change};
 
+/// The file of a section, of `shops` or `sections`.
+pub fn file(dir: &Path, kind: &str, name: &str) -> PathBuf {
+    dir.join(kind).join(format!("{name}.yml"))
+}
+
+fn read(dir: &Path, kind: &str, name: &str) -> Result<String> {
+    read_text(&file(dir, kind, name)).map_err(|e| Error::msg(format!("{kind}/{name}.yml: {e}")))
+}
+
+/// Writes a changed file.
+pub fn put(dir: &Path, kind: &str, name: &str, text: &str) -> Result<()> {
+    write(&file(dir, kind, name), text).map_err(|e| Error::msg(format!("{kind}/{name}.yml: {e}")))
+}
+
+/// A file with changes, not written yet.
+pub fn changed(dir: &Path, kind: &str, name: &str, changes: &[Change<'_>]) -> Result<String> {
+    let mut text = read(dir, kind, name)?;
+    for change in changes {
+        text = edit::apply(&text, change)
+            .map_err(|e| Error::msg(format!("{kind}/{name}.yml: {e}")))?;
+    }
+    Ok(text)
+}
+
 /// Applies changes to a file of a section and writes it when all of them work.
 pub fn rewrite(dir: &Path, kind: &str, name: &str, changes: &[Change<'_>]) -> Result<()> {
-    let path = dir.join(kind).join(format!("{name}.yml"));
-    let fail = |e: String| Error::msg(format!("{kind}/{name}.yml: {e}"));
-    let mut text = read_text(&path).map_err(|e| fail(e.to_string()))?;
-    for change in changes {
-        text = edit::apply(&text, change).map_err(fail)?;
-    }
-    write(&path, &text).map_err(|e| fail(e.to_string()))
+    let text = changed(dir, kind, name, changes)?;
+    put(dir, kind, name, &text)
 }
 
 /// Adds items to the last page of a section, or to new pages when that one is full.
 pub fn add_items(dir: &Path, name: &str, blocks: &[String]) -> Result<()> {
-    let path = dir.join("shops").join(format!("{name}.yml"));
+    let text = with_items(dir, name, blocks)?;
+    put(dir, "shops", name, &text)
+}
+
+/// The shop file with further items, not written yet.
+pub fn with_items(dir: &Path, name: &str, blocks: &[String]) -> Result<String> {
     let fail = |e: String| Error::msg(format!("shops/{name}.yml: {e}"));
-    let mut text = read_text(&path).map_err(|e| fail(e.to_string()))?;
+    let mut text = read(dir, "shops", name)?;
     let mut pages = edit::keys(&text, &["pages"]).map_err(fail)?;
     for block in blocks {
         let last = pages.last().cloned().unwrap_or_default();
@@ -53,7 +77,14 @@ pub fn add_items(dir: &Path, name: &str, blocks: &[String]) -> Result<()> {
         text = edit::apply(&text, &add).map_err(fail)?;
         pages.push(page);
     }
-    write(&path, &text).map_err(|e| fail(e.to_string()))
+    Ok(text)
+}
+
+/// The keys an item of a shop file has.
+pub fn item_keys(dir: &Path, name: &str, path: &str) -> Result<Vec<String>> {
+    let parts: Vec<&str> = ["pages"].into_iter().chain(path.split('.')).collect();
+    let text = read(dir, "shops", name)?;
+    edit::keys(&text, &parts).map_err(|e| Error::msg(format!("shops/{name}.yml: {e}")))
 }
 
 /// Whether a folder has a file of this section, however its letters are written.

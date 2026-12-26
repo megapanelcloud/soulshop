@@ -18,6 +18,7 @@ use soulshale_plugin::{
 };
 
 use self::edit::edit;
+pub use self::edit::{item_changes, item_parts, plain_block};
 use self::give::give;
 use self::help::help;
 use self::reload::reload;

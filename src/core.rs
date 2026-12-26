@@ -14,7 +14,7 @@ use crate::config::{self, Problems};
 use crate::logic::language::Readers;
 use crate::logic::market::{Market, Rules, Side, Ticket};
 use crate::menus::Session;
-use crate::storage;
+use crate::storage::{self, Sources};
 
 /// The most of the log that is kept while it cannot be written, in bytes.
 const MAX_UNWRITTEN: usize = 1024 * 1024;
@@ -35,8 +35,9 @@ pub struct Core {
     /// Whether the menu handlers are armed. Its lock is only held to arm and rest them.
     gate: Mutex<bool>,
     handlers: OnceLock<Vec<Subscription>>,
-    /// One reload, edit or save at a time.
-    disk: Mutex<()>,
+    /// One reload, edit or save at a time. `true` once the plugin stops: nothing is written
+    /// any more, as the next one reads the files by then.
+    disk: Mutex<bool>,
     save_due: AtomicBool,
     log: Mutex<String>,
     /// Why this server cannot have a shop.
@@ -252,6 +253,9 @@ impl Core {
     pub fn save(&self) {
         self.save_due.store(false, Ordering::Release);
         let disk = lock(&self.disk);
+        if *disk {
+            return;
+        }
         let catalog = self.catalog();
         let ledger = {
             let mut market = lock(&self.market);
@@ -283,31 +287,65 @@ impl Core {
         }
     }
 
+    /// Saves for the last time. A change that is under way is finished first, later ones are
+    /// refused.
+    pub fn close(&self) {
+        self.save();
+        *lock(&self.disk) = true;
+    }
+
+    /// The lock under which files are changed and the shop is replaced; none once the plugin
+    /// stops or when this server cannot have a shop.
+    pub fn files(&self) -> Result<MutexGuard<'_, bool>> {
+        let disk = lock(&self.disk);
+        if *disk {
+            return Err(Error::msg("the plugin is stopping"));
+        }
+        match self.shut.get() {
+            Some(why) => Err(Error::msg(why.clone())),
+            None => Ok(disk),
+        }
+    }
+
     /// Reads all files again and swaps the shop; what is wrong with them. On a background
     /// thread. `edit` changes files first; when it fails nothing is reloaded.
     pub fn reload(&self, edit: impl FnOnce() -> Result<()>) -> Result<Problems> {
-        let _disk = lock(&self.disk);
-        if let Some(why) = self.shut.get() {
-            return Err(Error::msg(why.clone()));
-        }
+        let _files = self.files()?;
         edit()?;
         let mut problems = Vec::new();
-        let sources = storage::read(&self.dir, &mut problems)
-            .map_err(|e| Error::msg(format!("sections/ cannot be read: {e}")))?;
+        let sources = self.sources(&mut problems)?;
+        let new = self.build(&sources, &mut problems)?;
+        self.swap(new);
+        Ok(problems)
+    }
+
+    /// The texts of all files.
+    pub fn sources(&self, problems: &mut Problems) -> Result<Sources> {
+        storage::read(&self.dir, problems)
+            .map_err(|e| Error::msg(format!("sections/ cannot be read: {e}")))
+    }
+
+    /// The shop these files make, not yet used.
+    pub fn build(&self, sources: &Sources, problems: &mut Problems) -> Result<Catalog> {
         // The shop stays as it is rather than trade in another currency than the file means.
         if let Some(why) = config::unusable(&sources.config) {
             return Err(Error::msg(why));
         }
-        let mut new = catalog::build(&sources, &mut problems)?;
+        let mut new = catalog::build(sources, problems)?;
         new.generation = self.catalog().generation.wrapping_add(1);
         new.read_by(Arc::clone(&self.readers));
-        register_nodes(&new);
         let kept = config::superseded(&sources.config);
         if kept > 0 {
             soulshale_plugin::info!(
                 "config.toml still has {kept} values written by 0.1.x; their new defaults are used"
             );
         }
+        Ok(new)
+    }
+
+    /// Puts a built shop to use. Only under [`Core::files`].
+    pub fn swap(&self, new: Catalog) {
+        register_nodes(&new);
         let new = Arc::new(new);
         let mut market = lock(&self.market);
         market.renumber(new.ledger_keys(), new.generation);
@@ -317,7 +355,6 @@ impl Core {
         drop(market);
         // Its stacks go back to the server without a lock held.
         drop(old);
-        Ok(problems)
     }
 }
 

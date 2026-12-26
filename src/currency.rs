@@ -212,6 +212,7 @@ fn reason(why: Refusal) -> Reason {
         Refusal::NoAccount => Reason::Account,
         Refusal::InvalidAmount => Reason::Amount,
         Refusal::Limit => Reason::Limit,
-        Refusal::Failed => Reason::Failed,
+        // `Failed`, and what a later server may add.
+        _ => Reason::Failed,
     }
 }

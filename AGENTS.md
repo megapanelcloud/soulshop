@@ -9,7 +9,7 @@ with examples.
 ## This plugin
 
 - Kind: native (Rust)
-- Oldest Soulshale release supported: `v0.1.0-beta.38+mc26.4.1` (the SDK is pinned to it in
+- Oldest Soulshale release supported: `v0.1.0-beta.39+mc26.4.1` (the SDK is pinned to it in
   `Cargo.toml`)
 - Build: `cargo build --release`; `scripts/package.sh` writes the `.soul` package
 - Test: `cargo test` for the logic; on a local server with
@@ -29,6 +29,7 @@ with examples.
 | `src/shopfile/`, `src/catalog/` | Shop files and the shop built from them |
 | `src/commands/`, `src/events/`, `src/menus/` | Commands, what the player does, screens |
 | `src/trade/` | Buying and selling |
+| `src/tools.rs`, `src/tools/` | The functions for AI agents (`soulshop:tools`); described in `src/logic/tools.rs` |
 | `src/storage/` | The only module that loads and saves |
 | `src/placeholders.rs` | The placeholder API |
 | `src/lang.rs`, `lang/` | The texts per language |

@@ -2,6 +2,25 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-12-26
+
+Built against Soulshale 0.1.0-beta.39 (Minecraft 26.4.1, plugin API 1.0).
+
+### Added
+
+- With [SoulMCP](https://github.com/hthoene/SoulMCP), AI agents can list sections and items, change
+  prices, add and remove plain items and reload the shop. A change that would let players earn
+  money by trading in a circle is refused. Without SoulMCP nothing changes.
+
+### Changed
+
+- The Linux package runs on glibc 2.28 and newer.
+
+### Upgrading
+
+- Needs Soulshale `v0.1.0-beta.39+mc26.4.1` or newer; on an older server the plugin does not load.
+- Shop files and `config.toml` keep working.
+
 ## [0.3.0] - 2026-12-24
 
 Built against Soulshale 0.1.0-beta.38 (Minecraft 26.4.1, plugin API 1.0). Prices, buying and

@@ -15,6 +15,7 @@ mod placeholders;
 mod shopfile;
 mod storage;
 mod text;
+mod tools;
 mod trade;
 
 use std::sync::Arc;
@@ -55,6 +56,7 @@ impl ConcurrentPlugin for SoulShop {
         let core = Arc::new(Core::new(dir, event));
         core.set_handlers(handlers);
         placeholders::register(&core, config::economyshopgui_placeholders(&text))?;
+        tools::register(load)?;
         Ok(SoulShop { core })
     }
 
@@ -98,7 +100,7 @@ impl ConcurrentPlugin for SoulShop {
 
     fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
         menus::close_all(&self.core, ctx);
-        self.core.save();
+        self.core.close();
         Ok(())
     }
 }

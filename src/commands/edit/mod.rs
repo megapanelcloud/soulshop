@@ -3,6 +3,8 @@
 mod items;
 mod sections;
 
+pub use items::{item_changes, item_parts, plain_block};
+
 use soulshale_plugin::{Error, Invocation, Result};
 
 use super::{Node, arg, literal};

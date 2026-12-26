@@ -3,14 +3,12 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use soulshale_plugin::abi::inventories::{MenuSpec, SlotItem};
-use soulshale_plugin::abi::{self, Bool};
-use soulshale_plugin::{BlockPos, Container, Ctx, Menu, Player, Result, Text, Uuid, raw};
+use soulshale_plugin::{Container, Ctx, Menu, Player, Result, Text, Uuid, raw};
 
 use super::draw::Artist;
 use super::screen::rows;
 use super::{From, PENDING, Session, View};
-use crate::catalog::{Catalog, NOTHING};
+use crate::catalog::Catalog;
 use crate::config::Msg;
 use crate::core::{Core, on_player};
 use crate::inventory;
@@ -65,31 +63,23 @@ pub fn show(
         drop(old);
         return Ok(());
     }
-    let items: Vec<SlotItem> = (0..)
-        .zip(screen.contents())
-        .filter(|(_, stack)| **stack != NOTHING)
-        .map(|(slot, &stack)| SlotItem { slot, stack })
-        .collect();
-    let kind = format!("minecraft:generic_9x{}", screen.rows);
-    let spec = MenuSpec {
-        size: abi::size_of::<MenuSpec>(),
-        menu_type: abi::Str::new(&kind),
-        title: screen.title.raw(),
-        items: abi::Items::new(&items),
-        container: 0,
-        bound: Bool::from(false),
-        block: BlockPos { x: 0, y: 0, z: 0 },
-        offers: abi::Str::EMPTY,
-    };
+    let menu = Menu::chest(screen.rows.into(), screen.title.clone());
     let session = Session {
         container: PENDING,
         rows: screen.rows,
         title,
-        view,
+        view: view.clone(),
         catalog: Arc::clone(catalog),
     };
     open_menu(core, ctx, player, session, || {
-        raw::inventories::open_menu(ctx, player, &spec)
+        let container = ctx.player(player).open(&menu)?;
+        // The menu opens empty: its stacks stay the catalog's, a menu would take them over.
+        let holder = inventory::menu_holder(player);
+        if let Err(e) = raw::inventories::set_slots(ctx, &holder, 0, screen.contents()) {
+            let _ = ctx.player(player).menu().close();
+            return Err(e);
+        }
+        Ok(container)
     })
 }
 

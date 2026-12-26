@@ -47,6 +47,30 @@ fn price(name: &str) -> Node {
     )
 }
 
+/// An item without anything but its material and prices, as it stands in a shop file.
+pub fn plain_block(material: &str, buy: &str, sell: &str) -> String {
+    format!("material: {material}\nbuy: {buy}\nsell: {sell}")
+}
+
+/// Changes fields of the item at `path` (`page1.items.7`).
+pub fn item_changes<'a>(
+    parts: &'a [&'a str],
+    set: &'a [(&'static str, String)],
+) -> Vec<Change<'a>> {
+    set.iter()
+        .map(|(key, value)| Change::Set {
+            path: parts,
+            key,
+            value,
+        })
+        .collect()
+}
+
+/// The keys that lead to an item in a shop file.
+pub fn item_parts(path: &str) -> Vec<&str> {
+    ["pages"].into_iter().chain(path.split('.')).collect()
+}
+
 /// `buy` and `sell` of a command as YAML numbers.
 fn prices(inv: &Invocation<'_>) -> (String, String) {
     let price = |name| inv.float(name).unwrap_or(-1.0).to_string();
@@ -59,7 +83,7 @@ pub fn add_node() -> Node {
             price("sell").executes(|this, _, inv| {
                 let material = arg(inv, "material")?.to_owned();
                 let (buy, sell) = prices(inv);
-                let block = format!("material: {material}\nbuy: {buy}\nsell: {sell}");
+                let block = plain_block(&material, &buy, &sell);
                 add_item(this, inv, block, &material)
             }),
         )),
@@ -114,7 +138,7 @@ pub fn delete_node() -> Node {
         let done = format!("Removed {name}.{path}.");
         let core = Arc::clone(&this.core);
         change(&this.core, Reply::to(inv), done, move |dir: &Path| {
-            let parts: Vec<&str> = ["pages"].into_iter().chain(path.split('.')).collect();
+            let parts = item_parts(&path);
             shops::rewrite(dir, "shops", &name, &[Change::Remove { path: &parts }])?;
             // A new item may get the same place: it starts with a clean sheet.
             core.forget(&format!("{name}.{path}"));
@@ -154,16 +178,8 @@ fn set_fields(
     let (name, path) = existing(this, inv)?;
     let done = format!("Changed {name}.{path}.");
     change(&this.core, Reply::to(inv), done, move |dir: &Path| {
-        let parts: Vec<&str> = ["pages"].into_iter().chain(path.split('.')).collect();
-        let changes: Vec<Change<'_>> = set
-            .iter()
-            .map(|(key, value)| Change::Set {
-                path: &parts,
-                key,
-                value,
-            })
-            .collect();
-        shops::rewrite(dir, "shops", &name, &changes)
+        let parts = item_parts(&path);
+        shops::rewrite(dir, "shops", &name, &item_changes(&parts, &set))
     })?;
     Ok(1)
 }

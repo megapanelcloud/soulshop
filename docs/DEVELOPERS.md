@@ -34,7 +34,8 @@ scripts/package.sh
 ```
 
 `scripts/package.sh` builds the plugin for this machine and writes `dist/soulshop-<version>.soul` and
-`dist/SHA256SUMS`. A package can hold libraries for several platforms, each in
+`dist/SHA256SUMS`. With [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) a Linux
+package runs on glibc 2.28 and newer. A package can hold libraries for several platforms, each in
 `native/<target triple>/`. To try a build without packaging it, put `plugin.toml` and the library
 into `plugins/soulshop/`. When the dependencies change, write `THIRD_PARTY_LICENSES` again:
 
@@ -57,6 +58,7 @@ python3 scripts/third-party-licenses.py
 | `currency.rs`, `inventory.rs` | Money, and reading and writing slots |
 | `storage/` | All reading and writing of files |
 | `placeholders.rs`, `text.rs` | Placeholders and text templates |
+| `tools.rs`, `tools/` | The functions for AI agents, offered as `soulshop:tools` |
 | `core.rs` | Shared state, saving and reloading |
 
 The rules for changes are in [AGENTS.md](../AGENTS.md).

@@ -7,7 +7,8 @@ written in Rust. The files use the layout and field names of the Paper plugin
 independent implementation.
 Players with a German client read the shop in German, everyone else in English.
 
-**Version 0.3.0**, built against Soulshale `0.1.0-beta.38` for Minecraft `26.4.1` (plugin API `1.0`).
+**Version 0.4.0**, built against Soulshale `0.1.0-beta.39` for Minecraft `26.4.1` (plugin API `1.0`).
+It needs that release or a newer one.
 
 ![The main menu with eleven sections](docs/images/shop.png)
 
@@ -151,6 +152,35 @@ economy plugin). The plugin also runs without it.
 EconomyShopGUI's `%esgui_buyprice_...%`, `%esgui_sellprice_...%`, `%esgui_discount_...%` and
 `%esgui_sell_multiplier_...%` answer too. `economyshopgui-placeholders = false` turns them off
 (after a restart).
+
+## AI agents (SoulMCP)
+
+With [SoulMCP](https://github.com/hthoene/SoulMCP) installed, an AI agent can look at the shop and
+change its prices. Without SoulMCP nothing changes. SoulShop offers the functions as
+`soulshop:tools`; SoulMCP shows an agent what its key allows.
+
+| Function | Class | What it does |
+|---|---|---|
+| `sections` | read | The sections with their currency and number of items |
+| `items` | read | Offers with prices, stock and limits: all, of a section, or of an item id |
+| `price.set` | danger | Changes the buy price, the sell price or both, as `/editshop setprice` |
+| `item.add` | danger | Adds a plain item with its prices, as `/editshop additem` |
+| `item.delete` | danger | Removes an item that has only a material and prices |
+| `reload` | danger | As `/sreload`, and names what is wrong in the files |
+
+- For a `danger` function SoulMCP asks a person first, unless the key was told otherwise.
+- **No money loops.** `price.set` and `item.add` are refused when an offer would pay more than it
+  asks, or when players could earn money by buying and selling in a circle. The check counts the
+  best discount and sell multiplier, the limits of dynamic pricing, other offers of the item, and
+  shops that trade in items. All currencies of the economy plugin count as one. It is strict with
+  dynamic prices; `/editshop` is not limited. Prices that only make earning harder (a higher buy
+  price, a lower sell price) are always accepted.
+- The check cannot see that an item is crafted into another one.
+- An agent cannot buy or sell for a player, give items, or set commands, permissions or any other
+  setting of an item.
+- The server's log names who changed what, with the prices before.
+- Other native plugins can call the same functions. A plugin in a sandbox needs the owner's
+  approval.
 
 ## Coming from EconomyShopGUI
 
